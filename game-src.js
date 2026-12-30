@@ -31,7 +31,7 @@ let g=initial();try{const v=JSON.parse(localStorage.motorDistrict2||'null');if(v
 if(!g.valley){Object.assign(g,{x:2,z:10,a:0,valley:true,leg:1})}
 if(!g.classics4){for(const v of newStock().filter(v=>v.m>=5))if(!g.stock.some(c=>c.m===v.m))g.stock.push(v);g.classics4=true}
 g.id=clamp(g.id,0,g.cars.length-1);const car=()=>g.cars[g.id], val=c=>Math.round(MODELS[c.m][2]*c.hp/100), save=()=>{try{localStorage.motorDistrict2=JSON.stringify(g)}catch{}};
-const scene=new T.Scene();scene.background=new T.Color(0xb9cbd0);scene.fog=new T.FogExp2(0xb9cbd0,.0056);const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,330);let renderer;try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(error){$('#loading').innerHTML='<h1>MOTOR DISTRICT</h1><p>WebGL 2 is unavailable on this browser.</p><p class="hint">Open the game in a hardware-accelerated version of Chrome, Edge or Firefox.</p><p class="hint">Your saved progress is safe.</p>';throw error;}const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;$('#game').append(renderer.domElement);renderer.domElement.tabIndex=-1;renderer.domElement.style.outline='none';
+const scene=new T.Scene();scene.background=new T.Color(0xb9cbd0);scene.fog=new T.FogExp2(0x859497,.0026);const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);let renderer;try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(error){$('#loading').innerHTML='<h1>MOTOR DISTRICT</h1><p>WebGL 2 is unavailable on this browser.</p><p class="hint">Open the game in a hardware-accelerated version of Chrome, Edge or Firefox.</p><p class="hint">Your saved progress is safe.</p>';throw error;}const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;$('#game').append(renderer.domElement);renderer.domElement.tabIndex=-1;renderer.domElement.style.outline='none';
 const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();scene.environmentIntensity=.65;const hemi=new T.HemisphereLight(0xe5f1ff,0x736a58,1.35);scene.add(hemi);const sun=new T.DirectionalLight(0xffe8c4,3.5);sun.position.set(-27,42,18);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:.5,far:120});sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0002;sun.shadow.normalBias=.026;scene.add(sun);
 const mat=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});const asphalt=mat(0x474a4a,.96), concrete=mat(0xa9aba5,.86), steel=mat(0x3b484c,.38,.65), dark=mat(0x171d20,.6), rubber=mat(0x161719,.96), chrome=mat(0x9aa6aa,.24,.9), glass=new T.MeshPhysicalMaterial({color:0x8ba5b3,roughness:.12,metalness:.15,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide}), windowMat=mat(0x31434a,.15,.55), white=mat(0xe9e5d7,.72), green=mat(0x5b7454,.98), yellow=mat(0xe4c36c,.75), floor=mat(0xd3d0c4,.37), wood=mat(0x79624b,.63), lightMat=new T.MeshStandardMaterial({color:0xfff4d0,emissive:0xffe0a2,emissiveIntensity:2});
 const geoCache=new Map();function mesh(g,m,p,x=0,y=0,z=0,rot=0,shadow=true){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=rot;o.castShadow=shadow;o.receiveShadow=true;p.add(o);return o}function box(p,w,h,d,m,x=0,y=0,z=0,rot=0,shadow=true){const k=[w,h,d].join(':');if(!geoCache.has(k))geoCache.set(k,new T.BoxGeometry(w,h,d));return mesh(geoCache.get(k),m,p,x,y,z,rot,shadow)}function group(p,x=0,y=0,z=0){const a=new T.Group();p.add(a);a.position.set(x,y,z);return a}function cylinder(p,r1,r2,h,m,x,y,z,segments=24){return mesh(new T.CylinderGeometry(r1,r2,h,segments),m,p,x,y,z)}
@@ -73,34 +73,75 @@ function makeCar(m,parent,position=[0,0,0]){const model=MODELS[m],g=group(parent
 // Asphalt, lane paint, showroom with walkable openings and furnished customer area.
 let seed=171
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+// Shared PBR maps. Keep geometry playable even if a texture fails.
+const landscape=new T.LoadingManager()
+let degraded=false
+landscape.onError=()=>degraded=true
+landscape.onLoad=()=>document.documentElement.dataset.alpine=degraded?'partial':'ready'
+const maps=new T.TextureLoader(landscape).setPath('./assets/alpine/')
+function detail(file,color=false){
+ const t=maps.load(file)
+ if(color)t.colorSpace=T.SRGBColorSpace
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
+ return t
+}
+function surface(material,name,strength){
+ material.map=detail(name+'.jpg',true)
+ material.normalMap=detail(name+'-n.jpg')
+ material.normalScale.setScalar(strength)
+ return material
+}
+asphalt.color.setHex(0xaaaaaa)
+surface(asphalt,'road',.43)
+const outcrop=surface(mat(0xd7cdbd,.94),'rock',1.1)
+const meadow=surface(mat(0xb9bc98,.94),'grass',.84)
+// Blend distant scenery into the panorama before drawing glass and effects.
+function feather(m){
+ m.transparent=true
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+   #include <fog_fragment>
+   gl_FragColor.a = 1. - smoothstep(110.,265.,vFogDepth);
+  `)
+ }
+}
+feather(meadow);feather(outcrop)
+const faceNormal=detail('face-n.jpg');faceNormal.flipY=false
+const fabric=surface(mat(0xffffff,.93),'cloth',.56)
+for(const t of [fabric.map,fabric.normalMap]){t.repeat.set(4,4);t.flipY=false}
+new HDRLoader(landscape).load('./assets/alpine/alps.hdr',hdr=>{
+ hdr.mapping=T.EquirectangularReflectionMapping
+ scene.background=hdr;scene.backgroundRotation.y=1.08;scene.environmentRotation.y=1.08;scene.backgroundIntensity=.75
+ scene.environment=hdr;scene.environmentIntensity=.36
+},undefined,()=>{degraded=true})
 function strip(path,steps,m,repeat=10){
  const pts=[],uv=[],faces=[]
  for(let i=0;i<=steps;i++){
   const [a,b]=path(i)
-  pts.push(...a,...b);uv.push(0,i/repeat,1,i/repeat)
+  pts.push(...a,...b);uv.push(0,i/repeat,m.map?Math.abs(b[0]-a[0])/(repeat*(steps===945?2:1)):1,i/repeat)
   const j=i*2;if(i<steps)faces.push(j,j+1,j+2,j+1,j+3,j+2)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(faces);geo.computeVertexNormals()
- m.side=T.DoubleSide;return mesh(geo,m,scene,0,0,0,0,false)
+ m.side=T.DoubleSide;const part=mesh(geo,m,scene,0,0,0,0,false);if(m.transparent)part.renderOrder=-10;return part
 }
 function profile(s,d){
- const rise=Math.max(0,Math.abs(d)-10)
+ const rise=Math.min(d>0?48:115,Math.max(0,Math.abs(d)-10))
  if(d>8&&Math.abs(s-640)<18)return incline(s)+(d-8)*.26
- return incline(s)-.06+(d<0?1:-1)*rise*(.34+.14*Math.sin(s*.042)+.13*Math.cos(d*.08))
+ return incline(s)-.06+(d<0?1:-1)*rise*(.49+.16*Math.sin(s*.042)+.13*Math.cos(d*.08)+.065*Math.sin(s*.18+d*.3)+.033*Math.cos(s*.53-d))
 }
 function ribbon(lo,hi,y,m){
- strip(i=>{const s=i-35,x=center(s),h=incline(s)+y,z=10-s;return [[x+lo,h,z],[x+hi,h,z]]},1830,m,120)
+ strip(i=>{const s=i-35,x=center(s),h=incline(s)+y,z=10-s;return [[x+lo,h,z],[x+hi,h,z]]},1830,m,5)
 }
 ribbon(-8,8,0,asphalt)
 for(const side of [-1,1]){
  ribbon(7.45*side,7.59*side,.024,white)
  ribbon(.09*side,.18*side,.027,yellow)
  for(const [a,b] of [[8,10],[10,16],[16,24],[24,36],[36,60],[60,95],[95,165],[165,300],[300,600]]){
-  strip(i=>{const s=i*2-50;return [a*side,b*side].map(d=>[center(s)+d,profile(s,d),10-s])},945,a<10?mat(0x827565):a>=60?mat(0x495c43):mat(side<0?0x756c5e:0x687948))
+  strip(i=>{const s=i*2-50;return [a*side,b*side].map(d=>[center(s)+d,profile(s,d),10-s])},945,a<10||side<0&&a<24?outcrop:meadow,a<10?1.6:a<60?4:10)
  }
 }
-const pine=[],poles=[],rails=[],cliffs=[]
+const pine=[],poles=[],rails=[]
 for(let s=-30;s<1790;s+=4){
  const x=center(s),y=incline(s),z=10-s
  if(!LOCS.some(l=>Math.abs(s-l.s)<23)){
@@ -111,27 +152,26 @@ for(let s=-30;s<1790;s+=4){
  for(let k=0;k<4;k++){
   const d=(random()>.48?1:-1)*(12+random()*86)
   if(LOCS.some(l=>Math.abs(s-l.s)<26)&&Math.abs(d)<35||Math.abs(s-640)<20&&d>0)continue
-  const h=4+random()*10
+  const h=6+random()*13
   pine.push([x+d,profile(s,d)+h*.3,z,h*.21,h,h*.21,random()*6])
  }
- if(s%20===2||s%20===-2)for(const side of [-1,1])cliffs.push([x+side*(140+random()*120),y-45,z,60+random()*45,80+random()*130,80,random()*5])
+
 }
 function batch(geo,material,items){
  if(items.length>120){for(let j=0;j<items.length;j+=120)batch(geo,material,items.slice(j,j+120));return}
  const obj=new T.InstancedMesh(geo,material,items.length),tmp=new T.Object3D()
  items.forEach(([x,y,z,w,h,l,a],i)=>{tmp.position.set(x,y,z);tmp.scale.set(w,h,l);tmp.rotation.y=a;tmp.updateMatrix();obj.setMatrixAt(i,tmp.matrix);obj.setColorAt(i,new T.Color().setScalar(.57+.43*random()))})
- obj.receiveShadow=true;scene.add(obj)
+ if(material.transparent)obj.renderOrder=-9;obj.receiveShadow=true;scene.add(obj)
 }
-const crown=new T.ConeGeometry(1,1,13,5),vertices=crown.attributes.position
-for(let i=0;i<vertices.count;i++){
- const y=vertices.getY(i),f=.80+random()*.32
- vertices.setXYZ(i,vertices.getX(i)*f,y+random()*.075,vertices.getZ(i)*f)
+// Two intersecting cutouts per tree, rendered from three different fir meshes.
+const branches=new T.PlaneGeometry(2/3,1).translate(0,.5,0)
+for(let variant=0;variant<3;variant++){
+ const needles=new T.MeshBasicMaterial({map:detail('fir'+variant+'.png',true),side:T.DoubleSide,alphaTest:.33})
+ feather(needles);needles.forceSinglePass=true
+ const grove=pine.filter((_,i)=>i%3===variant)
+ batch(branches,needles,grove.flatMap(([x,y,z,w,h,l,a])=>[a,a+Math.PI/2].map(angle=>[x,y-.30*h-.38,z,h,h,h,angle])))
 }
-crown.computeVertexNormals()
-for(let k=0;k<4;k++)batch(crown,mat([0x173b29,0x214932,0x29523b,0x386148][k]),pine.map(([x,y,z,w,h,l,a])=>[x,y+h*(.025+k*.16),z,w*(1-k*.15),h*.54,l*(1-k*.15),a+k]))
-batch(new T.BoxGeometry(),wood,pine.map(([x,y,z,w,h,l,a])=>[x,y-h*.18,z,.21,h*.6,.21,a]))
 batch(new T.BoxGeometry(),steel,poles);batch(new T.BoxGeometry(),chrome,rails)
-batch(new T.IcosahedronGeometry(1,1),mat(0x768185),cliffs)
 for(const l of LOCS){
  const h=incline(l.s),left=l.n!=='Trailhead',sx=left?-1:1
  const site=group(scene,l.x,h,l.z)
@@ -211,10 +251,10 @@ async function faceScan(){
  const geom=n.geometry,idx=geom.index,pos=geom.attributes.position,visible=[]
  for(let i=0;i<idx.count;i+=3){
   const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)]
-  if(tri.every(j=>pos.getY(j)>-2.5))visible.push(...tri)
+  if(tri.every(j=>pos.getY(j)>-1.56))visible.push(...tri)
  }
  geom.setIndex(visible)
- n.material=new T.MeshStandardMaterial({map:texture,color:0xc58e76,roughness:.78})
+ n.material=new T.MeshStandardMaterial({map:texture,normalMap:faceNormal,normalScale:new T.Vector2(.68,.68),color:0xc58e76,roughness:.78})
 }})
  }catch(e){assets.errors.push('face')}
 }
@@ -227,21 +267,40 @@ function enhancePerson(p){if(!assets.person)return;const o=clone(assets.person.s
   color.setHex(hair?[0x281812,0x603c24,0x221913,0x332620][id]:z>1.15||side>.445?skin:z<.087?0x211d1c:z<.69&&side<.24?0x253448:z<.71&&side<.23?0x352925:shirt)
   colors.push(color.r,color.g,color.b)
  }
- n.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));n.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});
+ n.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));n.material=fabric.clone();n.material.vertexColors=true
+ // Isolate clothing so hands and neck retain their own skin material.
+ const skinMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.73})
+ n.material=[n.material,skinMaterial]
  if(scan){
   const ix=n.geometry.index,kept=[]
   for(let j=0;j<ix.count;j+=3){
    const tri=[ix.getX(j),ix.getX(j+1),ix.getX(j+2)]
-   if(tri.every(i=>points.getZ(i)<1.174))kept.push(...tri)
+   if(tri.every(i=>points.getZ(i)<1.192))kept.push(...tri)
   }
   n.geometry.setIndex(kept)
  }
+ const layers=[[],[]],ix=n.geometry.index
+ for(let j=0;j<ix.count;j+=3){
+  const tri=[ix.getX(j),ix.getX(j+1),ix.getX(j+2)]
+  const bare=tri.some(i=>points.getZ(i)>1.15||Math.abs(points.getY(i))>.445||points.getZ(i)<.087)
+  layers[+bare].push(...tri)
+ }
+ n.geometry.clearGroups()
+ n.geometry.setIndex(layers.flat())
+ n.geometry.addGroup(0,layers[0].length,0)
+ n.geometry.addGroup(layers[0].length,layers[1].length,1)
  }});if(scan){
   const bone=o.getObjectByName('Skeleton_neck_joint_2')
   if(bone){
    const face=scan.clone(true);face.rotation.y=Math.PI/2
-   face.scale.set(.031,.033,.036);face.position.set(.01,1.221,0)
-   face.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.setHex([0xc78d75,0xf6ccad,0x965e47,0xd29b83][people.indexOf(p)])}})
+   face.scale.set(.031,.033,.036);face.position.set(-.054,1.187,0)
+   face.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.setHex([0xe2b697,0xf6ccad,0x965e47,0xd29b83][people.indexOf(p)])}})
+   const personId=people.indexOf(p)
+   if(personId!==2){
+    const cap=fabric.clone();cap.color.setHex([0x644332,0x384962,0x493533,0x40413e][personId])
+    mesh(new T.SphereGeometry(1,28,16,0,Math.PI*2,0,1.72),cap,face,0,2.39,-.36).scale.set(2.59,2.15,3.02)
+    if(personId!==1)mesh(new T.SphereGeometry(1,24,8),cap,face,0,2.22,2.61).scale.set(2.47,.13,1.89)
+   }
    o.updateMatrixWorld(true);bone.attach(face);heads++
   }
  }
@@ -296,15 +355,7 @@ function traffic(dt){
  for(const wheel of t.car.userData.wheels)wheel.rotation.x-=t.v*dt/.36
  }
 }
-function roadSurface(){
- const c=document.createElement('canvas');c.width=c.height=512;
- const ctx=c.getContext('2d'),pixels=ctx.createImageData(512,512);
- for(let i=0;i<pixels.data.length;i+=4){const n=185+Math.random()*70;pixels.data.set([n,n,n,255],i)}
- ctx.putImageData(pixels,0,0);
- const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=4;
- asphalt.map=tex;asphalt.bumpMap=tex;asphalt.bumpScale=.018;
-}
-roadSurface();traffic(0);
+traffic(0);
 let pitch=0,roll=0,frameCount=0,frameTime=0;
 function adaptResolution(seconds){
  if(document.hidden||activePanel||seconds<=0)return;
@@ -464,7 +515,7 @@ const distS=10-playerCar.position.z
  const next=LOCS[g.leg||1]
  if(!onFoot&&distS>=1759&&speed>0&&Math.cos(carAngle)>0){stopMotion();carAngle=g.a=Math.PI;steer=0;toast('Summit · facing downhill')}
  if(next&&!onFoot&&Math.hypot(next.x-g.x,next.z-g.z)<14){g.leg=(g.leg||1)+1;g.cash+=350;save();toast(next.n+' · $350 earned')}
- const p=pos(),a=onFoot?walkAngle:carAngle;const dist=onFoot?4.2:camMode===2?11:camMode===1?-.10:6.9,height=onFoot?2.7:camMode===2?8:camMode===1?1.27:3.15;camPos.set(p.x+Math.sin(a)*dist,height,p.z+Math.cos(a)*dist);camTarget.set(p.x-Math.sin(a)*(camMode===1?15:2.4),onFoot?1.3:camMode===1?1.15:1.0,p.z-Math.cos(a)*(camMode===1?15:2.4));camPos.y+=incline(10-camPos.z)+Math.max(0,p.y-incline(10-p.z));camTarget.y+=p.y+grade(10-p.z)*Math.cos(a)*(camMode===1?15:2.4);caption.style.display=inspect<0?'none':'block'
+ const p=pos(),a=onFoot?walkAngle:carAngle;const dist=onFoot?4.2:camMode===2?11:camMode===1?-.10:6.9,height=onFoot?2.7:camMode===2?8:camMode===1?1.27:3.15;camPos.set(p.x+Math.sin(a)*dist,height,p.z+Math.cos(a)*dist);camTarget.set(p.x-Math.sin(a)*(camMode===1?15:2.4),onFoot?1.3:camMode===1?1.15:1.88,p.z-Math.cos(a)*(camMode===1?15:2.4));camPos.y+=incline(10-camPos.z)+Math.max(0,p.y-incline(10-p.z));camTarget.y+=p.y+grade(10-p.z)*Math.cos(a)*(camMode===1?15:2.4);caption.style.display=inspect<0?'none':'block'
  if(inspect>=0){
   const id=showIds[inspect]
   const label=MODELS[id][0]+(collection.has(id)?'':' · Loading')

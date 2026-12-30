@@ -27,3 +27,11 @@ The following vehicles from Poly Pizza are licensed under [CC BY 3.0](https://cr
 ## Cedar Pass
 * [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), by lone_monk via Poly Haven, CC0. HDR environment and ground-projected panorama.
 * [Woman Casual](https://poly.pizza/m/jpKRgGDxhk), by Quaternius, CC0, via [PrevizXR](https://github.com/SirJoeYama/PrevizXR/blob/main/ASSETS.md). Rescaled with idle animation at Pine Café.
+
+## Alpine landscape and people
+[Poly Haven CC0](https://polyhaven.com/license) assets in assets/alpine, with compressed maps and runtime material adjustments.
+
+* [Alps Field](https://polyhaven.com/a/alps_field) — 2K HDR panorama and outdoor reflections.
+* [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Rock Face 03](https://polyhaven.com/a/rock_face_03), [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) and [Denim Fabric](https://polyhaven.com/a/denim_fabric) — diffuse and OpenGL normal maps.
+* [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) — three variants rendered in Blender Cycles for crossed foliage planes.
+* face-n.jpg — resized tangent normal map from the Infinite scan by Lee Perry-Smith credited above, CC BY 3.0, via [Three.js](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith). Used on the animated heads with custom headwear.
