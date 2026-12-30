@@ -100,12 +100,27 @@ function buildCity(){
  for(let i=0;i<32;i++){let a=i*pi/16;slab(1920*cos(a),1920*sin(a),-8,540,540,160+130*(1+sin(i*17)),'#8aa9b2',85,85)}
  return mesh()
 }
-function buildPedestrian(stride=0){
- slab(stride,-3,0,5,5,13,'#344454');slab(-stride,3,0,5,5,13,'#344454');
- slab(0,0,13,9,12,14,'#a66d45',8,10);
- slab(0,0,27,7,7,8,'#c99a78',6,6);
- slab(0,0,34,7,7,2,'#34302d');
- for(let t of [-1,1])slab(0,t*7,13,4,4,13,'#a66d45');
+function humanEllipsoid(a,b,rx,ry,col){
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz),n=[dx/len,dy/len,dz/len],q=Math.hypot(n[0],n[2]),u=q>.001?[n[2]/q,0,-n[0]/q]:[1,0,0],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+ const p=(i,j)=>{let t=i*pi/10,k=j*pi/8;return a.map((x,m)=>(x+b[m])/2+n[m]*cos(t)*len/2+sin(t)*(u[m]*rx*cos(k)+v[m]*ry*sin(k)))};
+ for(let i=0;i<10;i++)for(let j=0;j<16;j++)face(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),col,.79+.21*cos(j*pi/8-.6));
+}
+function buildPedestrian(phase=0,style=0){
+ const skin=['#c99570','#936044','#e0b18e'][style],shirt=['#426d91','#a65c42','#657a58'][style],pants=['#303b49','#41444b','#35485b'][style],e=humanEllipsoid;
+ e([0,0,17],[0,0,24],3.8,4.3,pants);
+ e([0,0,20],[0,0,32],3.5,5.2,shirt);
+ e([0,0,30],[0,0,34],1.8,1.8,skin);
+ e([0,0,32],[0,0,40],3.1,2.8,skin);
+ e([-.4,0,36.5],[-.4,0,40.5],3.1,2.9,'#342b26');
+ e([2.5,0,35],[3.5,0,36.8],.65,.75,skin);
+ for(let side of [-1,1]){
+ let swing=sin(phase)*side,foot=4*swing,knee=2*swing+1,hip=[0,side*2.3,21],kn=[knee,side*2.3,11],ank=[foot,side*2.3,2+Math.max(0,swing)*1.8];
+ e(hip,kn,2.1,2,pants);e(kn,ank,1.65,1.55,pants);
+ e([foot-1,side*2.3,1.5],[foot+4,side*2.3,1.5],1.25,1.65,'#292d31');
+ let shoulder=[0,side*5,30],elbow=[-swing*3,side*6,24],hand=[-swing*5+1,side*6,19];
+ e(shoulder,elbow,1.8,1.7,shirt);e(elbow,hand,1.2,1.2,skin);e(hand,[hand[0],hand[1],17.8],1.1,1,skin);
+ e([2.7,side*1.1,36.8],[3,side*1.1,37.1],.35,.35,'#343039');
+ }
  return mesh();
 }
 function buildAuto(m){
@@ -154,7 +169,7 @@ if(gl){
  for(let k of ['p','c']){loc[k]=gl.getAttribLocation(program,k);gl.enableVertexAttribArray(loc[k])}
  gl.enable(gl.DEPTH_TEST)
 }
-world=buildCity();autos=models.map((_,i)=>buildAuto(i));const pedestrians=[-3,0,3,0].map(buildPedestrian)
+world=buildCity();autos=models.map((_,i)=>buildAuto(i));const pedestrians=Array.from({length:3},(_,style)=>Array.from({length:12},(_,i)=>buildPedestrian(i*pi/6,style)))
 function render(obj,x=0,y=0,a=0){
  if(!gl)return software(obj,x,y,a)
  gl.uniform3f(loc.model,x,y,a);gl.bindBuffer(gl.ARRAY_BUFFER,obj.data)
@@ -190,7 +205,7 @@ function driveView(){
  }
  for(let i=0;i<18;i++){
  let lane=(i%3-1)*600+(i%2?105:-105),p=(t*(12+i%4)+i*137)%1500-750;
- if(abs(p-round(p/600)*600)>110)render(pedestrians[Math.floor(t*8+i)%4],i%2?p:lane,i%2?lane:p,i%2?0:pi/2);
+ if(abs(p-round(p/600)*600)>110)render(pedestrians[i%3][Math.floor(t*12+i)%12],i%2?p:lane,i%2?lane:p,i%2?0:pi/2);
  }
  if(!cockpit)render(autos[car().m],g.x,g.y,g.a)
  if(!gl)for(let [,p,c] of soft.sort((a,b)=>b[0]-a[0])){ctx.fillStyle=c;ctx.beginPath();for(let [x,y] of p)ctx.lineTo(x,y);ctx.fill()}
