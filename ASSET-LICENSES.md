@@ -5,4 +5,4 @@
 * **Three.js r180** — © Three.js authors, [MIT license](https://github.com/mrdoob/three.js/blob/r180/LICENSE). The browser bundle includes Three.js, GLTFLoader, RoomEnvironment and SkeletonUtils.
 * Remaining geometry, signage, UI and code are original to this implementation. No assets were extracted from another game.
 
-The optional glTF assets are fetched from the public upstream Khronos repository, with procedural geometry fallbacks. They are not bundled with the repository in this release.
+Cesium Man is bundled as assets/person.glb. Vertex colors replace the original texture at runtime. Car Concept loads from Khronos with a procedural fallback.

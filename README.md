@@ -9,3 +9,8 @@ WASD / arrows to drive or walk, Space to brake, F to enter/exit, E to interact, 
 `npm ci` then `npm run build`; serve repository root using `python -m http.server 8765`. `game-src.js` is source, `game.js` is the committed bundled output. Static GitHub Pages deploys the root. See ASSET-LICENSES.md for attribution. Optional upstream glTF assets gracefully fall back to procedural visuals if unavailable.
 
 The driving uses a kinematic bicycle model with inertial acceleration, drag, steering, braking and simple static collision/damage. It is not a full rigid-body suspension simulator. This release is a playable vertical slice, not a final commercial-grade game.
+
+### Driving and platform integration
+Run `node test.mjs` for tyre regression tests. dynamics.js uses a single-track model with axle slip angles, combined friction limits, speed-dependent drag and longitudinal weight transfer. The new vehicle bodies are generated in code. The bundled character uses Cesium Man with per-vertex clothing, skin and hair colors.
+
+portal.js loads CrazyGames SDK v3. In local or CrazyGames SDK environments, the workshop offers an optional video for up to ten condition points. A sale can request a midgame break after three minutes. Disabled environments retain normal gameplay. Validate actual ad inventory in the CrazyGames developer preview. No ads are sold by this repository.
