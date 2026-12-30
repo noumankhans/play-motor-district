@@ -100,6 +100,14 @@ function buildCity(){
  for(let i=0;i<32;i++){let a=i*pi/16;slab(1920*cos(a),1920*sin(a),-8,540,540,160+130*(1+sin(i*17)),'#8aa9b2',85,85)}
  return mesh()
 }
+function buildPedestrian(){
+ slab(0,-3,0,5,5,13,'#344454');slab(0,3,0,5,5,13,'#344454');
+ slab(0,0,13,9,12,14,'#a66d45',8,10);
+ slab(0,0,27,7,7,8,'#c99a78',6,6);
+ slab(0,0,34,7,7,2,'#34302d');
+ for(let t of [-1,1])slab(0,t*7,13,4,4,13,'#a66d45');
+ return mesh();
+}
 function buildAuto(m){
  const truck=m===2,suv=m===1,L=truck?86:64,col=models[m][1]
  flat(0,0,1, L+3,38,'#282e38')
@@ -146,7 +154,7 @@ if(gl){
  for(let k of ['p','c']){loc[k]=gl.getAttribLocation(program,k);gl.enableVertexAttribArray(loc[k])}
  gl.enable(gl.DEPTH_TEST)
 }
-world=buildCity();autos=models.map((_,i)=>buildAuto(i))
+world=buildCity();autos=models.map((_,i)=>buildAuto(i));const pedestrian=buildPedestrian()
 function render(obj,x=0,y=0,a=0){
  if(!gl)return software(obj,x,y,a)
  gl.uniform3f(loc.model,x,y,a);gl.bindBuffer(gl.ARRAY_BUFFER,obj.data)
@@ -179,6 +187,10 @@ function driveView(){
  let k=(i%3-1)*600+45,r=(t*(75+i*4)+i*543)%1680-840
  let x=i<3?r:k,y=i<3?k:r
  if(Math.hypot(x-g.x,y-g.y)>12)render(autos[i%5],x,y,i<3?0:pi/2)
+ }
+ for(let i=0;i<18;i++){
+ let lane=(i%3-1)*600+(i%2?105:-105),p=(t*(12+i%4)+i*137)%1500-750;
+ if(abs(p-round(p/600)*600)>110)render(pedestrian,i%2?p:lane,i%2?lane:p,i%2?0:pi/2);
  }
  if(!cockpit)render(autos[car().m],g.x,g.y,g.a)
  if(!gl)for(let [,p,c] of soft.sort((a,b)=>b[0]-a[0])){ctx.fillStyle=c;ctx.beginPath();for(let [x,y] of p)ctx.lineTo(x,y);ctx.fill()}
