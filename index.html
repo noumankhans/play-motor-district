@@ -156,7 +156,7 @@ function driveView(){
  for(let i=0;i<6;i++){
  let k=(i%3-1)*600+45,r=(t*(75+i*4)+i*543)%1680-840
  let x=i<3?r:k,y=i<3?k:r
- if(Math.hypot(x-g.x,y-g.y)>90)render(autos[i%5],x,y,i<3?0:pi/2)
+ if(Math.hypot(x-g.x,y-g.y)>12)render(autos[i%5],x,y,i<3?0:pi/2)
  }
  if(!cockpit)render(autos[car().m],g.x,g.y,g.a)
  if(!gl)for(let [,p,c] of soft.sort((a,b)=>b[0]-a[0])){ctx.fillStyle=c;ctx.beginPath();for(let [x,y] of p)ctx.lineTo(x,y);ctx.fill()}
@@ -245,12 +245,17 @@ for(let b of document.querySelectorAll('[data-k]')){
  b.onlostpointercapture=()=>{keys[b.dataset.k]=false;b.classList.remove('down')}
 }
 const road=(x,y)=>Math.max(abs(x),abs(y))<860&&Math.min(abs(x-round(x/600)*600),abs(y-round(y/600)*600))<77
+let steering=0, impactCooldown=0;
 function step(dt){
- let dir=(keys.w?1:0)-(keys.s?1:0),steer=(keys.d?1:0)-(keys.a?1:0)
- v=dir?Math.max(-125,Math.min(car().m===2?210:285,v+dir*210*dt)):v*Math.exp(-3*dt)
- g.a+=steer*dt*2.3*(v<-1?-1:1)
- let x=g.x+v*cos(g.a)*dt,y=g.y+v*sin(g.a)*dt
- if(road(x,y)){g.x=x;g.y=y}else{if(abs(v)>90){car().hp=Math.max(20,car().hp-2);flash('Curb hit · Condition −2%')}v*=-.3}
+ impactCooldown=Math.max(0,impactCooldown-dt);
+ let dir=Number(!!keys.w)-Number(!!keys.s),input=Number(!!keys.d)-Number(!!keys.a),truck=car().m===2;
+ steering+=(input-steering)*(1-Math.exp(-8*dt));
+ if(keys[' '])v*=Math.exp(-9*dt);else if(dir)v+=dir*(v*dir<0?330:truck?125:190)*dt;else v*=Math.exp(-1.4*dt);
+ v=Math.max(-95,Math.min((truck?210:285)*(.65+.35*car().hp/100),v));
+ g.a+=steering*dt*2.1*Math.min(1,abs(v)/65)*(v<0?-1:1)/(1+abs(v)/400);
+ let x=g.x+v*cos(g.a)*dt,y=g.y+v*sin(g.a)*dt,hit=false,t=performance.now()/1000;
+ for(let i=0;i<6;i++){let k=(i%3-1)*600+45,r=(t*(75+i*4)+i*543)%1680-840,tx=i<3?r:k,ty=i<3?k:r;if(Math.hypot(x-tx,y-ty)<32&&Math.hypot(g.x-tx,g.y-ty)>=Math.hypot(x-tx,y-ty)){hit=true;break;}}
+ if(road(x,y)&&!hit){g.x=x;g.y=y;}else{if(abs(v)>55&&impactCooldown===0){car().hp=Math.max(20,car().hp-(hit?4:2));impactCooldown=1;flash(hit?'Traffic collision: condition -4%':'Curb hit: condition -2%');}v*=-.22;}
 }
 function frame(t){
  let dt=Math.min(.045,(t-last)/1000);last=t
@@ -259,7 +264,7 @@ function frame(t){
  let i=near(),job=g.job
  $('#act').textContent=job?i===job.to?'Finish':'Job':i<0?'Garage':places[i][2]
  $('#dash').textContent=model(car())[0]+' · '+round(abs(v)*.38)+' km/h · '+car().hp+'%'
- $('#tip').textContent=t<until?notice:job?'Drive to '+places[job.to][2]+' • '+money(job.pay)+' • '+round(Math.hypot(g.x-places[job.to][0],g.y-places[job.to][1])*.25)+' m':i===0?'WASD to drive · C for camera · E to trade':i<0?'Garage → quick travel • E to interact':places[i][2]+' • Tap the gold button'
+ $('#tip').textContent=t<until?notice:job?'Drive to '+places[job.to][2]+' • '+money(job.pay)+' • '+round(Math.hypot(g.x-places[job.to][0],g.y-places[job.to][1])*.25)+' m':i===0?'WASD drive · Space brake · C camera · E trade':i<0?'Garage → quick travel • E to interact':places[i][2]+' • Tap the gold button'
  }else if(preview){
  let [el,c]=preview;ctx=el.getContext('2d');ctx.clearRect(0,0,640,200);let prev=S;S=2.65;X=320;Y=132;vehicle(0,0,t*.00045,c);S=prev;ctx=gl?null:C.getContext('2d')
  }
