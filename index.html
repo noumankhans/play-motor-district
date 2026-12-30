@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Motor District • Harbor City</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#192326;color:#fff7e4;font:600 15px system-ui;overflow:hidden;touch-action:none}canvas{display:block;width:100vw;height:100dvh}header,footer,#tip,#map,#dash{position:fixed}header,footer{left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}header{top:12px}footer{bottom:14px}strong,#wallet,#dash,#tip,button{background:#142126ed;border-radius:8px;padding:12px;color:white}strong{font:italic 1000 clamp(13px,3vw,23px) system-ui;letter-spacing:-.5px}i,#wallet,b{color:#ffd05b}button{border:0;font:800 14px system-ui;cursor:pointer;touch-action:none;box-shadow:0 3px #0005;min-height:44px}button:hover,button.down{background:#32716a}button:active{transform:translateY(2px)}button:disabled{opacity:.5}button.hot{background:#ffbf39;color:#162127}#tip{top:75px;left:12px;max-width:calc(100% - 158px);font-size:13px}#dash{bottom:88px;left:12px;font-size:13px}#map{right:12px;top:75px;width:118px;height:118px;border:3px solid #fff9;border-radius:10px}footer button{width:clamp(49px,11vw,76px);height:60px;font-size:23px}footer div{display:flex;gap:5px}#act{width:auto;font-size:14px}dialog{color:#fdf7e8;background:#182629;border:1px solid #516663;border-radius:16px;padding:18px;width:min(540px,96vw);max-height:94dvh;touch-action:pan-y}dialog::backdrop{background:#0c2025a8}h2{margin:0;font-style:italic;text-transform:uppercase}article{border-top:1px solid #ffffff25;padding:13px 0}small{color:#bed3cd;display:block;margin:5px 0 9px}dialog button{margin:3px;background:#304549}#x{float:right}#note{color:#ffd05b}#show{width:100%;height:150px;background:#b0d8cb;border-radius:8px} @media(max-height:480px){#tip{top:64px}#map{width:85px;height:85px;top:65px}#dash{bottom:72px}footer button{height:45px}}
+</style>
+<canvas id="city"></canvas><header><strong>MOTOR <i>DISTRICT</i></strong><span id="wallet"></span><button id="phone">Garage</button></header><canvas id="map" width="236" height="236"></canvas><div id="tip"></div><div id="dash"></div>
+<footer><div><button data-k="a" aria-label="Left">◀</button><button data-k="d" aria-label="Right">▶</button></div><button id="act" class="hot">Market</button><div><button data-k="s" aria-label="Reverse">▼</button><button data-k="w" class="hot" aria-label="Accelerate">▲</button></div></footer>
+<dialog><button id="x">✕</button><h2 id="title"></h2><p id="note"></p><div id="body"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),D=$('dialog'),C=$('#city'),M=$('#map').getContext('2d'),pi=Math.PI,cos=Math.cos,sin=Math.sin,abs=Math.abs,round=Math.round,rand=n=>Math.floor(Math.random()*n),money=n=>'$'+n.toLocaleString('en-US')
+let ctx=C.getContext('2d'),W,H,S,X,Y
+function size(){W=C.width=innerWidth;H=C.height=innerHeight;S=Math.min(1.5,Math.max(.75,Math.min(W,H)/560));X=W*.5;Y=H*.54}
+onresize=size;size()
+const models=[['Kite GT','#ee5736',5200],['Rook 4x4','#427d9c',7700],['Atlas Truck','#ecaa29',9200],['Comet RS','#8d63c4',12900],['Nova Taxi','#23ac91',6500]]
+const places=[[0,0,'Market'],[600,0,'Repairs'],[0,600,'Sales lot'],[-600,0,'Auction'],[0,-600,'Harbor'],[600,600,'Station'],[-600,-600,'Airport'],[600,-600,'Depot'],[-600,600,'Hills']]
+function stock(m){let hp=45+rand(45),value=models[m][2];return {m,hp,ask:round(value*(hp/100+.1+rand(16)/100)),cut:0}}
+function listings(){return [stock(rand(2)),stock(2),stock(3+rand(2))]}
+let g={cash:8500,cars:[{m:0,hp:94,paid:0}],id:0,stock:listings(),lot:stock(1),sales:0,x:0,y:0,a:0,job:null}
+try{g=JSON.parse(localStorage.motorDistrict1)||g}catch{}
+let v=0,keys={},screen='',time=0,last=0,notice='',until=0,preview=null
+const car=()=>g.cars[g.id],model=c=>models[c.m],value=c=>round(model(c)[2]*c.hp/100),near=()=>places.findIndex(p=>Math.hypot(g.x-p[0],g.y-p[1])<105)
+function save(){try{localStorage.motorDistrict1=JSON.stringify(g)}catch{}$('#wallet').textContent=money(g.cash)}
+function flash(t){notice=t;until=performance.now()+3200}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();for(let [x,y,z=0] of points)ctx.lineTo(X+(x-y)*.76*S,Y+((x+y)*.41-z)*S);ctx.closePath();ctx.fill()}
+function quad(x,y,w,d,h,c){poly([[x,y,h],[x+w,y,h],[x+w,y+d,h],[x,y+d,h]],c)}
+function box(x,y,z,w,d,h,c,a=0){
+ const p=(u,t,k)=>[x+u*cos(a)-t*sin(a),y+u*sin(a)+t*cos(a),z+k]
+ let q=[p(-w/2,-d/2,0),p(w/2,-d/2,0),p(w/2,d/2,0),p(-w/2,d/2,0)],r=q.map(([x,y])=>[x,y,z+h])
+ for(let j=0;j<4;j++){let k=(j+1)%4;if(q[k][0]-q[k][1]<q[j][0]-q[j][1]){let f=[q[j],q[k],r[k],r[j]];poly(f,c);poly(f,j%2?'#09233733':'#09233755')}}
+ poly(r,c)
+}
+function vehicle(x,y,a,c){
+ let truck=c.m===2,L=truck?86:64,col=model(c)[1]
+ function part(u,t,z,w,d,h,color){box(x+u*cos(a)-t*sin(a),y+u*sin(a)+t*cos(a),z,w,d,h,color,a)}
+ part(0,0,0,L+5,37,1,'#14252755')
+ for(let u of [-1,1])for(let t of [-1,1])part(u*(L/2-13),t*16,1,13,6,13,'#172531')
+ part(0,0,8,L,33,12,col)
+ if(truck)part(-15,0,20,53,35,31,'#e2ddd0')
+ let off=truck?25:-3,l=truck?21:35
+ part(off,0,20,l,29,truck?18:12,'#254353');part(off,0,truck?38:32,l-5,30,3,col)
+ for(let t of [-10,10]){part(L/2,t,12,2,8,5,'#fff4b0');part(-L/2,t,12,2,8,5,'#fd3f2c')}
+ if(!truck)part(24,0,20,15,6,1,'#ffe6bd')
+}
+function draw(){
+ ctx.fillStyle='#73b9c3';ctx.fillRect(0,0,W,H);X=W/2-(g.x-g.y)*.76*S;Y=H*.54-(g.x+g.y)*.41*S
+ quad(-990,-990,1980,1980,0,'#94b385')
+ let objects=[]
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ let x=i*600,y=j*600
+ for(let k of [214,180]){let col=k===214?'#d8cfb8':'#45515c';quad(x-k/2,y-300,k,600,0,col);quad(x-300,y-k/2,600,k,0,col)}
+ }
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ let x=i*600,y=j*600
+ for(let k=-300;k<300;k+=60)if(abs(k)>100){quad(x,y+k,3,27,0,'#ffdf8a');quad(x+k,y,27,3,0,'#ffdf8a')}
+ for(let k of [-1,1])for(let t of [-1,1]){
+ let u=x+205*k,r=y+205*t,n=abs(i*13+j*7+k*4+t*2)%5
+ if(abs(u+r-g.x-g.y)>H/S*1.5||abs(u-r-g.x+g.y)>W/S+350)continue
+ objects.push([u+r,()=>{let h=37+n*11;box(u,r,0,146,143,h,['#ed955e','#f5d58e','#7fa4ae','#d56850','#f2e4c8'][n]);box(u,r,h,151,148,5,'#f9e8c7');box(u,r,h+5,121,118,3,'#98a9a1');box(u+73,r,9,2,110,19,'#345567');box(u,r+72,9,110,2,19,'#345567');box(u,r,h+8,38,25,9,'#e9e0d0')}])
+ let tx=x+k*120,ty=y+t*270;objects.push([tx+ty,()=>{box(tx,ty,0,7,7,24,'#87624a');box(tx,ty,20,35,35,32,'#378366');box(tx,ty,52,23,23,13,'#74ac56')}])
+ }}
+ for(let [i,[x,y]] of places.entries()){quad(x-52,y-52,104,104,0,g.job?.to===i?'#ffc94499':'#84ebd833')}
+ objects.push([g.x+g.y,()=>vehicle(g.x,g.y,g.a,car())]);objects.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
+ ctx.textAlign='center';ctx.font='bold 13px system-ui'
+ places.forEach(([x,y,name],i)=>{let u=X+(x-y)*.76*S,r=Y+(x+y)*.41*S-78*S;ctx.fillStyle=g.job?.to===i?'#ffbe43':'#162b31';ctx.fillRect(u-42,r-15,84,23);ctx.fillStyle=g.job?.to===i?'#14232b':'white';ctx.fillText(name,u,r+1)})
+ M.fillStyle='#1b3539';M.fillRect(0,0,236,236);M.fillStyle='#69808a'
+ for(let i of [40,118,196]){M.fillRect(i-8,0,16,236);M.fillRect(0,i-8,236,16)}
+ places.forEach(([x,y,name],i)=>{M.fillStyle=g.job?.to===i?'#ffbf36':'#fff';M.font='bold 17px system-ui';M.fillText(name[0],111+x*.13,124+y*.13)})
+ M.save();M.translate(118+g.x*.13,118+g.y*.13);M.rotate(g.a);M.fillStyle='#ff623c';M.beginPath();M.moveTo(17,0);M.lineTo(-10,10);M.lineTo(-6,0);M.lineTo(-10,-10);M.fill();M.restore()
+}
+let focus=0
+function closeMenu(){D.close();preview=null;save()}
+$('#x').onclick=closeMenu
+function show(s,msg=''){
+ screen=s;v=0;keys={};preview=null;save()
+ $('#title').textContent=s;$('#note').textContent=msg||money(g.cash)+' available · '+g.sales+' sold'
+ const root=$('#body');root.replaceChildren()
+ let row=root
+ function card(text,sub){row=document.createElement('article');row.innerHTML=text+'<small>'+sub+'</small>';root.append(row)}
+ function btn(text,fn,hot=false){let el=document.createElement('button');el.textContent=text;el.className=hot?'hot':'';el.onclick=fn;row.append(el)}
+ function view(c){let el=document.createElement('canvas');el.id='show';el.width=640;el.height=200;root.append(el);preview=[el,c]}
+ function buy(c,price){
+ if(g.cash<price)return show(s,'Short by '+money(price-g.cash))
+ g.cash-=price;g.cars.push({...c,paid:price});g.id=g.cars.length-1
+ if(s==='Market')g.stock[focus]=stock(c.m);else g.lot=stock(rand(5))
+ show('Garage','Keys received • '+model(c)[0])
+ }
+ if(s==='Market'||s==='Auction'){
+ let auction=s==='Auction',c=auction?g.lot:g.stock[focus]
+ view(c)
+ if(!auction)g.stock.forEach((o,i)=>btn(model(o)[0],()=>{focus=i;show(s)},i===focus))
+ let price=auction?round(value(c)*.72)+c.cut:c.ask-c.cut
+ card(model(c)[0]+' · '+money(price),'Condition '+c.hp+'% · Current resale '+money(value(c))+' · Restored '+money(model(c)[2]))
+ if(auction){
+ btn('Bid +$150',()=>{if(g.cash<price+150)return show(s,'Insufficient funds')
+ if(price+150>=value(c)*.91||rand(4)===0)buy(c,price+150)
+ else{c.cut+=250;show(s,'Rival raised your bid by $100.')}},true)
+ btn('Pass',()=>{g.lot=stock(rand(5));show(s)})
+ }else{
+ btn('Buy',()=>buy(c,price),true);btn('Negotiate',()=>{if(c.cut)return show(s,'Final offer.');c.cut=round(c.ask*(5+rand(10))/100);show(s,'Seller dropped '+money(c.cut))})
+ btn('Next listings',()=>{g.stock=listings();show(s)})
+ }
+ }else if(s==='Garage'){
+ view(car())
+ g.cars.forEach((c,i)=>{card(model(c)[0]+(g.id===i?' • Active':''),c.hp+'% · Resale '+money(value(c))+' · Cost '+money(c.paid));btn('Drive',()=>{if(g.job)return show(s,'Finish your job first.');g.id=i;closeMenu()},true)})
+ card('Harbor City • quick travel','Drive with WASD or the arrows. E opens a stop. Quick travel costs $75.');places.forEach(([x,y,n])=>btn(n,()=>{if(g.job)return show(s,'Drive to the destination.');if(g.cash<75)return show(s,'Drive there to save cash.');g.cash-=75;g.x=x;g.y=y;closeMenu()}))
+ }else if(s==='Repairs'){
+ let c=car(),fee=round((model(c)[2]-value(c))*.55);view(c);card('Restore • '+money(fee),'Adds '+money(model(c)[2]-value(c))+' to market value')
+ btn('Repair',()=>{if(g.cash<fee)return show(s,'Take a job for cash.');g.cash-=fee;c.paid+=fee;c.hp=100;show(s,'Road ready.')},true)
+ }else if(s==='Sales lot'){
+ let c=car(),p=value(c);view(c);card('Buyer offers '+money(p),'Net after costs '+money(p-c.paid))
+ btn('Accept sale',()=>{if(g.cars.length===1)return show(s,'Keep one vehicle for work.');g.cash+=p;g.sales++;g.cars.splice(g.id,1);g.id=0;show('Garage','Sold for '+money(p))},true)
+ }
+ if(g.job){row=root}else if(s!=='Garage'){
+ let truck=car().m===2
+ card(truck?'Freight contract':'Passenger pickup','Deliver by road. Arrive inside the marked square and tap Finish.')
+ btn(truck?'Haul cargo':'Take passenger',()=>{let to=(near()+4+rand(5))%9;g.job={to,pay:truck?1350:520};closeMenu()},true)
+ }
+ if(g.job){card('To '+places[g.job.to][2],money(g.job.pay));btn('Cancel job',()=>{g.job=null;closeMenu()})}
+ if(!D.open)D.showModal()
+ D.scrollTop=0
+}
+function action(){
+ let i=near()
+ if(g.job){if(i!==g.job.to)return show('Garage','Finish your delivery or cancel it first.')
+ let pay=g.job.pay;g.cash+=pay;g.job=null;save();flash('Delivered +'+money(pay));return}
+ show(i<0?'Garage':places[i][2])
+}
+$('#phone').onclick=()=>show('Garage')
+$('#act').onclick=action
+D.onclose=()=>{preview=null;keys={};save()}
+const control=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
+onkeydown=e=>{if(D.open)return;if(control(e)==='e'&&!e.repeat)action();else keys[control(e)]=true}
+onkeyup=e=>keys[control(e)]=false
+onblur=()=>{keys={};save()}
+for(let b of document.querySelectorAll('[data-k]')){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.classList.add('down')}
+ b.onlostpointercapture=()=>{keys[b.dataset.k]=false;b.classList.remove('down')}
+}
+const road=(x,y)=>Math.max(abs(x),abs(y))<860&&Math.min(abs(x-round(x/600)*600),abs(y-round(y/600)*600))<77
+function step(dt){
+ let dir=(keys.w?1:0)-(keys.s?1:0),steer=(keys.d?1:0)-(keys.a?1:0)
+ v=dir?Math.max(-125,Math.min(car().m===2?210:285,v+dir*210*dt)):v*Math.exp(-3*dt)
+ g.a+=steer*dt*2.3*(v<-1?-1:1)
+ let x=g.x+v*cos(g.a)*dt,y=g.y+v*sin(g.a)*dt
+ if(road(x,y)){g.x=x;g.y=y}else{if(abs(v)>90){car().hp=Math.max(20,car().hp-2);flash('Curb hit · Condition −2%')}v*=-.3}
+}
+function frame(t){
+ let dt=Math.min(.045,(t-last)/1000);last=t
+ if(!D.open){
+ step(dt);draw()
+ let i=near(),job=g.job
+ $('#act').textContent=job?i===job.to?'Finish':'Job':i<0?'Garage':places[i][2]
+ $('#dash').textContent=model(car())[0]+' · '+round(abs(v)*.38)+' km/h · '+car().hp+'%'
+ $('#tip').textContent=t<until?notice:job?'Drive to '+places[job.to][2]+' • '+money(job.pay)+' • '+round(Math.hypot(g.x-places[job.to][0],g.y-places[job.to][1])*.25)+' m':i===0?'Tap Market to trade or take a job. WASD / arrows to drive.':i<0?'Garage → quick travel • E to interact':places[i][2]+' • Tap the gold button'
+ }else if(preview){
+ let [el,c]=preview;ctx=el.getContext('2d');ctx.clearRect(0,0,640,200);let prev=S;S=2.65;X=320;Y=132;vehicle(0,0,t*.00045,c);S=prev;ctx=C.getContext('2d')
+ }
+ requestAnimationFrame(frame)
+}
+save();setInterval(save,3000);requestAnimationFrame(frame)
+</script></html>
