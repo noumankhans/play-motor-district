@@ -183,6 +183,14 @@ function driveView(){
  if(!cockpit)render(autos[car().m],g.x,g.y,g.a)
  if(!gl)for(let [,p,c] of soft.sort((a,b)=>b[0]-a[0])){ctx.fillStyle=c;ctx.beginPath();for(let [x,y] of p)ctx.lineTo(x,y);ctx.fill()}
 }
+let audio=null,engine=null,engineGain=null;
+function startEngineAudio(){
+ if(audio)return;
+ try{audio=new (window.AudioContext||window.webkitAudioContext)();engine=audio.createOscillator();engine.type='triangle';engineGain=audio.createGain();engineGain.gain.value=0;let filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=180;engine.connect(filter);filter.connect(engineGain);engineGain.connect(audio.destination);engine.start();}catch(e){audio=null;}
+}
+function updateEngineAudio(){if(!audio||!engineGain)return;let t=audio.currentTime;engine.frequency.setTargetAtTime(35+Math.abs(v)*.38,t,.09);engineGain.gain.setTargetAtTime(D.open||document.hidden?0:.025+Math.abs(v)*.00012,t,.12);}
+document.addEventListener('pointerdown',startEngineAudio,{once:true});
+document.addEventListener('keydown',startEngineAudio,{once:true});
 function switchCam(){cockpit=!cockpit;$('#cam').textContent=cockpit?'Chase':'Driver';$('#wheel').hidden=!cockpit}
 $('#cam').onclick=switchCam
 
@@ -290,7 +298,7 @@ function frame(t){
  }else if(preview){
  let [el,c]=preview;ctx=el.getContext('2d');ctx.clearRect(0,0,640,200);let prev=S;S=2.65;X=320;Y=132;vehicle(0,0,t*.00045,c);S=prev;ctx=gl?null:C.getContext('2d')
  }
- requestAnimationFrame(frame)
+ updateEngineAudio();requestAnimationFrame(frame)
 }
 document.title='Motor District 3D • Harbor City';save();setInterval(save,3000);requestAnimationFrame(frame)
 </script></html>
