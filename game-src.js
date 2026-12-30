@@ -1,3 +1,5 @@
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {tyreStep} from './dynamics.js'
 import {portal} from './portal.js'
 const ads=portal(),tyres={u:0,v:0,r:0,ax:0,angle:0,slip:0}
@@ -7,11 +9,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const $=s=>document.querySelector(s), money=n=>'$'+Math.round(n).toLocaleString('en-US'), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), rnd=(a,b)=>a+Math.random()*(b-a);
-const MODELS=[['Kite GT',0x9e3434,5200,'coupe'],['Rook 4x4',0x455c68,7700,'suv'],['Atlas Truck',0xbc9258,9200,'truck'],['Comet RS',0x344d79,12900,'coupe'],['Nova Taxi',0xd8b13f,6500,'sedan']];
+const MODELS=[['Kite GT',0x9e3434,5200,'coupe'],['Rook 4x4',0x455c68,7700,'suv'],['Atlas Truck',0xbc9258,9200,'truck'],['Comet RS',0x344d79,12900,'coupe'],['Nova Taxi',0xd8b13f,6500,'sedan'],['Vintage Roadster',0x782020,6100,'coupe'],['Vintage Pickup',0x346c60,4900,'truck'],['Ferrari 458 Italia',0xd82417,19800,'coupe'],['BMW M4 Competition',0x194274,14800,'coupe'],['Rolls-Royce',0x283241,18400,'sedan'],['Nissan GT-R',0x373945,13500,'coupe'],['Toyota Hilux 97',0x92503d,5600,'truck'],['Chevrolet Camaro',0xcc8621,9900,'coupe'],['Toyota AE86',0xeaeaea,6900,'coupe']];
 const LOCS=[{n:'Dealership',x:0,z:0},{n:'Workshop',x:40,z:0},{n:'Sales lot',x:0,z:40},{n:'Auction',x:-40,z:0},{n:'Harbor',x:0,z:-40}];
-const newStock=()=>[0,1,2,3,4].map(m=>{const hp=Math.round(rnd(53,88));return {m,hp,ask:Math.round(MODELS[m][2]*(hp/100+.08+rnd(0,.1))),cut:0}});
+const newStock=()=>[0,5,6,7,8,9,10,11,12,13,1,2,3,4].map(m=>{const hp=Math.round(rnd(53,88));return {m,hp,ask:Math.round(MODELS[m][2]*(hp/100+.08+rnd(0,.1))),cut:0}});
 function initial(){return {cash:8500,cars:[{m:0,hp:94,paid:0}],id:0,stock:newStock(),sales:0,x:0,z:10,a:0,profit:0}}
 let g=initial();try{const v=JSON.parse(localStorage.motorDistrict2||'null');if(v&&v.cars?.length)g={...g,...v};else{const old=JSON.parse(localStorage.motorDistrict1||'null');if(old&&old.cars?.length)g={...g,cash:old.cash,cars:old.cars,id:old.id||0,sales:old.sales||0,stock:old.stock?.length?old.stock:g.stock}}}catch{}
+if(!g.classics4){for(const v of newStock().filter(v=>v.m>=5))if(!g.stock.some(c=>c.m===v.m))g.stock.push(v);g.classics4=true}
 g.id=clamp(g.id,0,g.cars.length-1);const car=()=>g.cars[g.id], val=c=>Math.round(MODELS[c.m][2]*c.hp/100), save=()=>{try{localStorage.motorDistrict2=JSON.stringify(g)}catch{}};
 const scene=new T.Scene();scene.background=new T.Color(0xb9cbd0);scene.fog=new T.FogExp2(0xb9cbd0,.009);const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,330);let renderer;try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch(error){$('#loading').innerHTML='<h1>MOTOR DISTRICT</h1><p>WebGL 2 is unavailable on this browser.</p><p class="hint">Open the game in a hardware-accelerated version of Chrome, Edge or Firefox.</p><p class="hint">Your saved progress is safe.</p>';throw error;}const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),software=debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=!software;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;$('#game').append(renderer.domElement);renderer.domElement.tabIndex=-1;renderer.domElement.style.outline='none';
 const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();scene.environmentIntensity=.65;const hemi=new T.HemisphereLight(0xe5f1ff,0x736a58,2.2);scene.add(hemi);const sun=new T.DirectionalLight(0xffe8c4,3.5);sun.position.set(-27,42,18);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:.5,far:120});sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0002;sun.shadow.normalBias=.026;scene.add(sun);
@@ -58,26 +61,99 @@ const solids=[];function obstacle(w,d,x,z){solids.push({w,d,x,z})}function wall(
 const showroom=group(scene,0,0,-11);box(showroom,26,.16,16,floor,0,.06,0);wall(showroom,26,4.3,.25,concrete,0,2.15,-8);wall(showroom,.25,4.3,16,concrete,-13,2.15,0);wall(showroom,.25,4.3,16,concrete,13,2.15,0);box(showroom,26,.25,16,steel,0,4.35,0);box(showroom,26,1.05,.25,steel,0,3.85,8);for(const x of [-12.8,-8,-3.8,3.8,8,12.8]){wall(showroom,.15,3.25,.22,steel,x,1.63,8);if(Math.abs(x)>4){const xx=x<0?x+2.1:x-2.1;box(showroom,3.9,3.15,.035,glass,xx,1.65,8);obstacle(3.9,.2,xx,-3)}}// front doorway clear
 sign(showroom,'NORTH HARBOR MOTORS',0,3.85,8.15,14,.9);for(let x=-11;x<=11;x+=5.5)for(let z=-5;z<=5;z+=5){box(showroom,2.3,.035,.14,lightMat,x,4.17,z)}for(let j=-12;j<=12;j+=2)box(showroom,.016,.014,15.8,mat(0xb2afa6),j,.151,0,0,false);for(let j=-7;j<=7;j+=2)box(showroom,25.8,.014,.016,mat(0xb2afa6),0,.151,j,0,false);
 const desk=group(showroom,8,0,-4.7);box(desk,4,.92,1.5,wood,0,.6,0);box(desk,4.12,.12,1.62,dark,0,1.12,0);box(desk,.55,.38,.07,dark,-.9,1.38,0);box(desk,.16,.24,.16,steel,-.9,1.18,0);box(desk,.9,.07,.4,dark,.8,1.22,0);obstacle(4,1.6,8,-15.7);for(const x of [-9,-6]){box(showroom,2.1,.45,.85,mat(0x37454a),x,.40,-5.7);box(showroom,2.1,.65,.20,mat(0x37454a),x,.8,-6.1)}box(showroom,2,.45,1,wood,-7.5,.4,-4.2);for(const x of [-9,9]){cylinder(showroom,.34,.27,.6,steel,x,.3,5.6);const m=mesh(new T.SphereGeometry(.65,10,8),green,showroom,x,1.04,5.6);m.scale.set(.7,1.5,.7)}
-for(const [x,z,m] of [[-8,0,1],[0,-3,3],[7,1,2]]){const c=makeCar(m,showroom,[x,.16,z]);c.rotation.y=.30;obstacle(2.2,4.7,x,z-11)}
+const exhibits=new Map();for(const [x,z,m] of [[-7,0,5],[0,-3,7],[7,1,6]]){const c=makeCar(m,showroom,[x,.16,z]);c.rotation.y=Math.PI+.30;exhibits.set(m,c);obstacle(2.2,4.7,x,z-11)}
 function lot(x,z,title){box(scene,22,.12,17,concrete,x,.04,z);sign(scene,title,x,2.7,z-8.4,7,1);for(let i=-8;i<=8;i+=4){box(scene,.10,.015,5.5,white,x+i,.12,z+2,0,false);box(scene,3.8,.015,.11,white,x+i+1.9,.12,z-.7,0,false)}for(const xx of [-10,10]){cylinder(scene,.08,.10,3.1,steel,x+xx,1.55,z-8);box(scene,.7,.12,.4,lightMat,x+xx,3.13,z-8)}}lot(40,0,'SERVICE CENTER');lot(0,40,'CUSTOMER SALES');lot(-40,0,'TRADE AUCTION');lot(0,-40,'HARBOR MARKET');for(const [x,z,m] of [[-43,-3,1],[-39,-3,2],[-35,-3,4],[3,39,0],[7,39,3],[43,-4,2],[-4,-42,1]]){makeCar(m,scene,[x,.11,z]);obstacle(2.2,4.8,x,z)}
 function building(x,z,w,d,h,col){const b=group(scene,x,0,z),m=mat(col);box(b,w,h,d,m,0,h/2,0);box(b,w+.2,.18,d+.2,steel,0,h+.1,0);for(let k=-w/2+1.4;k<w/2-1;k+=2.8)for(let y=1.5;y<h-.5;y+=2.2){box(b,1.55,1.15,.08,windowMat,k,y,d/2+.045);box(b,1.55,1.15,.08,windowMat,k,y,-d/2-.045)}obstacle(w,d,x,z)}for(const [x,z,w,d,h,c] of [[-31,-27,19,14,10,0x827e73],[31,-28,18,14,13,0x8d9392],[-30,27,17,17,12,0x9c9c92],[31,27,18,16,8,0x776d60],[-63,0,15,40,11,0x9c9b90],[62,0,15,40,14,0x99978c]])building(x,z,w,d,h,c);
 for(let i=0;i<24;i++){const x=i%2?58:-58,z=-52+i*4.6;cylinder(scene,.14,.2,3.5,wood,x,1.75,z,8);const t=mesh(new T.IcosahedronGeometry(1.8,1),green,scene,x,4,z);t.scale.set(1,1.5,1)}for(let i=-45;i<=45;i+=15)for(const x of [-14,14]){cylinder(scene,.075,.10,5,steel,x,2.5,i);box(scene,.7,.12,.35,lightMat,x,5.02,i)}
-const assets={car:null,person:null,loaded:0,errors:[]};const loader=new GLTFLoader();const base='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';const assetURLs={car:base+'CarConcept/glTF-Binary/CarConcept.glb',person:base+'CesiumMan/glTF-Binary/CesiumMan.glb'};
+const assets={car:null,person:null,loaded:0,errors:[]};const loader=new GLTFLoader();
+const draco=new DRACOLoader().setDecoderPath('./assets/').setDecoderConfig({type:'js'}).setWorkerLimit(1)
+loader.setDRACOLoader(draco);loader.setMeshoptDecoder(MeshoptDecoder)
+const collection=new Map()
+const royce=makeCar(9,showroom,[0,.16,-3]);royce.rotation.y=Math.PI+.30;royce.visible=false;exhibits.set(9,royce)
+const bmw=makeCar(8,showroom,[0,.16,-3]);bmw.rotation.y=Math.PI+.3;bmw.visible=false;exhibits.set(8,bmw)
+
+const showIds=[5,6,7,8,9,10,11,12,13]
+for(const id of showIds.slice(5)){
+ const c=makeCar(id,showroom,[0,.16,-3]);c.rotation.y=Math.PI+.3;c.visible=false;exhibits.set(id,c)
+}
+function fitVehicle(root,id){
+ const original=collection.get(id)
+ if(!original||root.userData.fitted)return
+ const model=original.clone(true)
+ model.rotation.y=[7,11].includes(id)?0:Math.PI
+ model.traverse(n=>{
+  if(!n.isMesh)return
+  n.castShadow=n.receiveShadow=true
+  if(id===7){
+   if(n.name==='body'||n.material.name==='Body_Color')n.material=new T.MeshPhysicalMaterial({color:0xc51d13,roughness:.21,metalness:.62,clearcoat:1})
+   if(n.name==='glass'||n.material.name==='Glass_Gray')n.material=new T.MeshPhysicalMaterial({color:0x597789,transparent:true,opacity:.46,roughness:.14,depthWrite:false})
+  }
+ })
+ if(id===13){const size=new T.Box3().setFromObject(model).getSize(new T.Vector3());if(size.x>size.z)model.rotation.y=Math.PI/2}
+ normalize(model,id===9?5.25:id===6?4.85:4.5,'z')
+ root.children.forEach(n=>n.visible=false);root.add(model);root.userData.fitted=true
+ const wheels=[],steers=[]
+ for(const slot of ['FL','FR','RL','RR']){
+  const n=id===9?model.getObjectByName(({FL:'wheel1_Circle001',FR:'wheel1002_Circle003',RL:'wheel1001_Circle002',RR:'wheel1003_Circle004'})[slot]):model.getObjectByName(id===7?'wheel_'+slot.toLowerCase():'Wheel_'+slot)
+  if(!n)continue
+  const pivot=group(model);pivot.position.copy(model.worldToLocal(id===9?new T.Box3().setFromObject(n).getCenter(new T.Vector3()):n.getWorldPosition(new T.Vector3())))
+  const spin=group(pivot);spin.attach(n);wheels.push(spin);if(slot[0]==='F')steers.push(pivot)
+ }
+ if(wheels.length===4)Object.assign(root.userData,{wheels,steers,l:id===9?5.25:id===6?4.85:4.5,spinSign:id===7?1:-1})
+}
+async function getVehicle(id,file){
+ try{const src=await loader.loadAsync('./assets/'+file+'.glb');collection.set(id,src.scene);fitVehicle(exhibits.get(id),id);if(car().m===id)fitVehicle(playerCar,id)}
+ catch(e){assets.errors.push(file);console.warn(file,String(e))}
+}
+const base='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';const assetURLs={car:base+'CarConcept/glTF-Binary/CarConcept.glb',person:base+'CesiumMan/glTF-Binary/CesiumMan.glb'};
 function normalize(o,size,axis='y'){o.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3()),scale=size/sz[axis];o.scale.multiplyScalar(scale);o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3());o.position.set(-c.x,-b.min.y,-c.z);return o}
 const people=[];function makePerson(x,z,shirt=0x5d7180){const root=group(scene,x,0,z),fallback=group(root);const skin=mat(0xb98e73),cloth=mat(shirt),pants=mat(0x30383e);const torso=mesh(new T.CapsuleGeometry(.22,.40,5,12),cloth,fallback,0,1.12,0);mesh(new T.SphereGeometry(.135,16,12),skin,fallback,0,1.67,0);const limbs=[];for(const s of [-1,1]){const leg=group(fallback,s*.11,.85,0);mesh(new T.CapsuleGeometry(.083,.31,4,10),pants,leg,0,-.23,0);box(leg,.14,.10,.26,dark,0,-.48,-.06);const arm=group(fallback,s*.26,1.42,0);mesh(new T.CapsuleGeometry(.068,.29,4,10),cloth,arm,0,-.21,0);mesh(new T.SphereGeometry(.068,10,8),skin,arm,0,-.43,0);limbs.push(leg,arm)}const p={root,fallback,limbs,mixer:null,action:null,phase:rnd(0,8),x,z};people.push(p);return p}
-const npc1=makePerson(-10,-5,0x495b70),npc2=makePerson(10,-5,0x536554),npc3=makePerson(-36,5,0x70584f),player=makePerson(0,10,0x3c566a);player.root.visible=false;
+const npc1=makePerson(-4.8,-7.6,0x495b70),npc2=makePerson(4.8,-7.6,0x536554),npc3=makePerson(-36,5,0x70584f),player=makePerson(0,10,0x3c566a);player.root.visible=false;
+let scan=null,heads=0
+async function faceScan(){
+ try{
+  const [head,texture]=await Promise.all([loader.loadAsync('./assets/face.glb'),new T.TextureLoader().loadAsync('./assets/skin.jpg')])
+  texture.colorSpace=T.SRGBColorSpace;texture.flipY=false
+  scan=head.scene;scan.traverse(n=>{if(n.isMesh){
+ const geom=n.geometry,idx=geom.index,pos=geom.attributes.position,visible=[]
+ for(let i=0;i<idx.count;i+=3){
+  const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)]
+  if(tri.every(j=>pos.getY(j)>-2.5))visible.push(...tri)
+ }
+ geom.setIndex(visible)
+ n.material=new T.MeshStandardMaterial({map:texture,color:0xc58e76,roughness:.78})
+}})
+ }catch(e){assets.errors.push('face')}
+}
 function enhancePerson(p){if(!assets.person)return;const o=clone(assets.person.scene);o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;const id=people.indexOf(p),shirt=[0x974939,0x375979,0x597547,0x353b45][id],skin=[0xb87552,0xe7ad84,0x985839,0xcb8962][id];
  n.geometry=n.geometry.clone();
  const points=n.geometry.attributes.position,colors=[],color=new T.Color()
  for(let i=0;i<points.count;i++){
   const z=points.getZ(i),side=Math.abs(points.getY(i)),x=points.getX(i)
   const hair=z>1.454||z>1.365&&x<-.025
-  color.setHex(hair?[0x281812,0x603c24,0x221913,0x332620][id]:z>1.29||side>.445?skin:z<.087?0x211d1c:z<.755&&side<.24?0x253448:z<.79&&side<.23?0x352925:shirt)
+  color.setHex(hair?[0x281812,0x603c24,0x221913,0x332620][id]:z>1.15||side>.445?skin:z<.087?0x211d1c:z<.69&&side<.24?0x253448:z<.71&&side<.23?0x352925:shirt)
   colors.push(color.r,color.g,color.b)
  }
  n.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));n.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});
- }});normalize(o,[1.73,1.81,1.76,1.8][people.indexOf(p)]);const holder=group(p.root);holder.rotation.y=Math.PI/2;holder.add(o);p.fallback.visible=false;p.mixer=new T.AnimationMixer(o);p.action=p.mixer.clipAction(assets.person.animations[0]);p.action.play();p.action.timeScale=.8+people.indexOf(p)*.1}
-let playerCar=makeCar(car().m,scene,[g.x,0,g.z]);let driveVisual=null;function enhanceCar(){if(!assets.car||MODELS[car().m][3]!=='coupe')return;const a=assets.car.scene.clone(true);a.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.name.includes('License')||n.name.includes('Emblem'))n.visible=false;const name=n.material?.name||'';if(/Paint/.test(name)){n.material=n.material.clone();n.material.color.setHex(MODELS[car().m][1]);n.material.map=null;}if(/License|Mechanical|Hardware/.test(name)&&n.material?.map){n.material=n.material.clone();n.material.map=null;}}});a.updateMatrixWorld(true);const ss=new T.Box3().setFromObject(a).getSize(new T.Vector3());a.rotation.y=ss.x>ss.z?Math.PI/2:Math.PI;a.updateMatrixWorld(true);normalize(a,4.45,'z');playerCar.add(a);for(const n of playerCar.children)if(n!==a)n.visible=false;driveVisual=a;const wheels=[],steers=[];
+ if(scan){
+  const ix=n.geometry.index,kept=[]
+  for(let j=0;j<ix.count;j+=3){
+   const tri=[ix.getX(j),ix.getX(j+1),ix.getX(j+2)]
+   if(tri.every(i=>points.getZ(i)<1.174))kept.push(...tri)
+  }
+  n.geometry.setIndex(kept)
+ }
+ }});if(scan){
+  const bone=o.getObjectByName('Skeleton_neck_joint_2')
+  if(bone){
+   const face=scan.clone(true);face.rotation.y=Math.PI/2
+   face.scale.set(.031,.033,.036);face.position.set(.01,1.221,0)
+   face.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.setHex([0xc78d75,0xf6ccad,0x965e47,0xd29b83][people.indexOf(p)])}})
+   o.updateMatrixWorld(true);bone.attach(face);heads++
+  }
+ }
+ normalize(o,[1.73,1.81,1.76,1.8][people.indexOf(p)]);const holder=group(p.root);holder.rotation.y=Math.PI/2;holder.add(o);p.fallback.visible=false;p.mixer=new T.AnimationMixer(o);p.action=p.mixer.clipAction(assets.person.animations[0]);p.action.play();p.action.timeScale=.8+people.indexOf(p)*.1}
+let playerCar=makeCar(car().m,scene,[g.x,0,g.z]);let driveVisual=null;function enhanceCar(){if(car().m>=5){fitVehicle(playerCar,car().m);return}if(!assets.car||MODELS[car().m][3]!=='coupe')return;const a=assets.car.scene.clone(true);a.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.name.includes('License')||n.name.includes('Emblem'))n.visible=false;const name=n.material?.name||'';if(/Paint/.test(name)){n.material=n.material.clone();n.material.color.setHex(MODELS[car().m][1]);n.material.map=null;}if(/License|Mechanical|Hardware/.test(name)&&n.material?.map){n.material=n.material.clone();n.material.map=null;}}});a.updateMatrixWorld(true);const ss=new T.Box3().setFromObject(a).getSize(new T.Vector3());a.rotation.y=ss.x>ss.z?Math.PI/2:Math.PI;a.updateMatrixWorld(true);normalize(a,4.45,'z');playerCar.add(a);for(const n of playerCar.children)if(n!==a)n.visible=false;driveVisual=a;const wheels=[],steers=[];
  a.updateMatrixWorld(true);
  for(const name of ['WheelFrontL','WheelFrontR','WheelRearL','WheelRearR']){
   const wheel=a.getObjectByName(name);if(!wheel)continue
@@ -87,7 +163,7 @@ let playerCar=makeCar(car().m,scene,[g.x,0,g.z]);let driveVisual=null;function e
  if(wheels.length===4)Object.assign(playerCar.userData,{wheels,steers})
 }
 function loadAsset(k){return (k==='person'?loader.loadAsync('./assets/person.glb').catch(()=>loader.loadAsync(assetURLs[k])):loader.loadAsync(assetURLs[k])).then(v=>{assets[k]=v;assets.loaded++;if(k==='person')people.forEach(enhancePerson);else enhanceCar();}).catch(e=>{assets.errors.push(k);console.warn('Optional '+k+' asset unavailable',String(e))})}
-Promise.all([loadAsset('car'),loadAsset('person')]).then(()=>{document.documentElement.dataset.assets=String(assets.loaded)});
+Promise.all([loadAsset('car'),faceScan().then(()=>loadAsset('person')),getVehicle(5,'vintage-roadster'),getVehicle(6,'vintage-pickup'),getVehicle(7,'sport'),getVehicle(8,'bmw'),getVehicle(9,'royce'),getVehicle(10,'gtr'),getVehicle(11,'hilux'),getVehicle(12,'camaro'),getVehicle(13,'ae86')]).then(()=>{document.documentElement.dataset.assets=String(assets.loaded)});
 let lastHUD=0,onFoot=false,speed=0,steer=0,camMode=0,walkPos=new T.Vector3(g.x,0,g.z),walkAngle=g.a,keys={},last=performance.now(),lastSave=0,noticeTimer=0,activePanel='',distanceDriven=0,carAngle=g.a||0,collisionTimer=0;
 function resetCar(){scene.remove(playerCar);playerCar=makeCar(car().m,scene,[g.x,0,g.z]);playerCar.rotation.y=carAngle;driveVisual=null;enhanceCar()}
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600)}
@@ -159,7 +235,7 @@ function suspension(dt,accel){
 }
 const conditionHTML=c=>`<div class="condition"><i style="width:${c.hp}%"></i></div><span class="muted">${c.hp}% condition · ${MODELS[c.m][3]}</span>`;
 function row(c,detail,buttons){return `<div class="row"><div><h3>${MODELS[c.m][0]}</h3>${conditionHTML(c)}<div class="muted">${detail}</div></div><div style="text-align:right">${buttons}</div></div>`}
-function modal(name){activePanel=name;stopMotion();keys={};$('#panel-title').textContent=name;const body=$('#panel-body');if(name==='Dealership'||name==='Auction'||name==='Harbor'){let title=name==='Auction'?'Trade prices and negotiable listings.':'Inspect vehicles, negotiate the price and purchase stock.';body.innerHTML=`<p class="muted">${title}</p>`+g.stock.map((c,i)=>row(c,`Estimated retail ${money(val(c)*1.17)}`,`<div class="price">${money(c.ask)}</div><div class="actions"><button data-action="negotiate" data-i="${i}" ${c.cut>=2?'disabled':''}>Negotiate</button><button class="primary" data-action="buy" data-i="${i}" ${g.cash<c.ask?'disabled':''}>Buy</button></div>`)).join('')+`<p><button data-action="refresh">Refresh listings ($150)</button></p>`}else if(name==='Workshop'){body.innerHTML=`<p class="muted">Restore mechanical condition before reselling. Repairs increase the vehicle's retail value.</p>`+g.cars.map((c,i)=>{let cost=Math.ceil((100-c.hp)*MODELS[c.m][2]*.005);return row(c,`Full repair: ${money(cost)}`,`<button class="primary" data-action="repair" data-i="${i}" ${c.hp>=100||g.cash<cost?'disabled':''}>Repair to 100%</button>`)}).join('')}else if(name==='Sales lot'){body.innerHTML=`<p class="muted">Customer offers reflect condition and current retail value. Keep at least one vehicle.</p>`+g.cars.map(offerRow).join('')}else if(name==='Garage'){body.innerHTML=`<p class="muted">${g.cars.length} owned vehicle${g.cars.length===1?'':'s'} · ${g.sales} sold · trading profit ${money(g.profit||0)}</p>`+g.cars.map((c,i)=>row(c,`Market value ${money(val(c))}`,`<button data-action="select" data-i="${i}" ${i===g.id?'disabled':''}>${i===g.id?'Active':'Drive'}</button>`)).join('')+`<p class="muted">Asset credits: Car Concept by Eric Chadwick / Darmstadt Graphics Group and Cesium Man by Cesium (CC BY 4.0); Three.js (MIT). <a style="color:#edba62" href="https://github.com/noumankhans/play-motor-district/blob/main/ASSET-LICENSES.md" target="_blank">Full credits</a></p>`}if(name==='Workshop'&&ads.available&&car().hp<100)body.insertAdjacentHTML('beforeend','<button data-action="reward">Watch ad · restore up to 10 condition points on active car</button>');
+function modal(name){activePanel=name;stopMotion();keys={};$('#panel-title').textContent=name;const body=$('#panel-body');if(name==='Dealership'||name==='Auction'||name==='Harbor'){let title=name==='Auction'?'Trade prices and negotiable listings.':'Inspect vehicles, negotiate the price and purchase stock.';body.innerHTML=`<p class="muted">${title}</p>`+g.stock.map((c,i)=>row(c,`Estimated retail ${money(val(c)*1.17)}`,`<div class="price">${money(c.ask)}</div><div class="actions"><button data-action="negotiate" data-i="${i}" ${c.cut>=2?'disabled':''}>Negotiate</button><button class="primary" data-action="buy" data-i="${i}" ${g.cash<c.ask?'disabled':''}>Buy</button></div>`)).join('')+`<p><button data-action="refresh">Refresh listings ($150)</button></p>`}else if(name==='Workshop'){body.innerHTML=`<p class="muted">Restore mechanical condition before reselling. Repairs increase the vehicle's retail value.</p>`+g.cars.map((c,i)=>{let cost=Math.ceil((100-c.hp)*MODELS[c.m][2]*.005);return row(c,`Full repair: ${money(cost)}`,`<button class="primary" data-action="repair" data-i="${i}" ${c.hp>=100||g.cash<cost?'disabled':''}>Repair to 100%</button>`)}).join('')}else if(name==='Sales lot'){body.innerHTML=`<p class="muted">Customer offers reflect condition and current retail value. Keep at least one vehicle.</p>`+g.cars.map(offerRow).join('')}else if(name==='Garage'){body.innerHTML=`<p class="muted">${g.cars.length} owned vehicle${g.cars.length===1?'':'s'} · ${g.sales} sold · trading profit ${money(g.profit||0)}</p>`+g.cars.map((c,i)=>row(c,`Market value ${money(val(c))}`,`<button data-action="select" data-i="${i}" ${i===g.id?'disabled':''}>${i===g.id?'Active':'Drive'}</button>`)).join('')+`<p class="muted">Asset credits: GT-R and Rolls-Royce by David Sirera, Hilux by Muhammad Reyhan, Camaro by PuKkBuMXDD and AE86 by IvOfficial (CC BY 3.0), BMW M4 by SRT Performance, Ferrari 458 Italia by vicent091036, Vintage Roadster and Pickup by vinish.dev (CC BY 4.0), Infinite head scan by Lee Perry-Smith (CC BY 3.0), Car Concept by Eric Chadwick / Darmstadt Graphics Group and Cesium Man by Cesium (CC BY 4.0); Three.js (MIT). <a style="color:#edba62" href="https://github.com/noumankhans/play-motor-district/blob/main/ASSET-LICENSES.md" target="_blank">Full credits</a></p>`}if(name==='Workshop'&&ads.available&&car().hp<100)body.insertAdjacentHTML('beforeend','<button data-action="reward">Watch ad · restore up to 10 condition points on active car</button>');
  if(!$('#panel').open)$('#panel').showModal();ads.sync()}
 function interact(){const l=near();if(l.d>15){toast('Approach a marked dealership, workshop or sales lot.');return}modal(l.n)}
 $('#panel-body').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled||ads.paused)return;const i=+b.dataset.i,a=b.dataset.action;const c=g.stock[i];if(a==='reward'){
@@ -176,14 +252,44 @@ function recover(){g.x=0;g.z=10;carAngle=0;g.a=0;stopMotion();playerCar.position
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!activePanel&&['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright','e','f','c','r'].includes(k))e.preventDefault();if(e.repeat)return;if(k==='e'&&!activePanel)interact();if(k==='f'&&!activePanel)toggleWalk();if(k==='c'&&!activePanel)$('#camera').click();if(k==='r'&&!activePanel)recover();keys[k]=true});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(!activePanel&&['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright','e','f','c','r'].includes(k))e.preventDefault();keys[k]=false});window.addEventListener('blur',()=>keys={});for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[k]=false)}
 const map=$('#map').getContext('2d');function mapDraw(){map.fillStyle='#15252c';map.fillRect(0,0,160,160);map.strokeStyle='#46585d';map.lineWidth=9;map.beginPath();map.moveTo(0,80);map.lineTo(160,80);map.moveTo(80,0);map.lineTo(80,160);map.stroke();for(const l of LOCS){const x=80+l.x*1.4,y=80+l.z*1.4;map.fillStyle='#dfba70';map.fillRect(x-3,y-3,6,6);map.fillStyle='#dce6e9';map.font='8px system-ui';map.textAlign='center';map.fillText(l.n,x,y-6)}map.fillStyle='#a6b4be';for(const t of fleet)map.fillRect(79+t.car.position.x*1.4,79+t.car.position.z*1.4,3,3);const p=pos();map.fillStyle='#83e0d7';map.beginPath();map.arc(80+p.x*1.4,80+p.z*1.4,4,0,Math.PI*2);map.fill()}
 function updateHUD(){const l=near();$('#wallet').textContent=money(g.cash);$('#sales').textContent=`${g.sales} vehicle${g.sales===1?'':'s'} sold`;$('#speed').textContent=Math.round(Math.abs(speed)*3.6);$('#mode').textContent=onFoot?'On foot':tyres.slip>.22?'Tyre slip':speed<-.1?'Reverse':'Driving';$('#vehicle').textContent=MODELS[car().m][0];$('#condition').textContent=`Condition ${car().hp}%`;$('#location').textContent=l.d<15?l.n:'North Harbor · '+Math.round(l.d)+' m to '+l.n;$('#interact').textContent=l.d<15?'E · '+l.n:'E · Interact';$('#objective').textContent=g.sales?'Grow your dealership and trading profit':g.cars.length>1?'Drive to the sales lot and accept an offer':'Buy a vehicle at the dealership';mapDraw()}
-const camTarget=new T.Vector3(),camPos=new T.Vector3();function animate(now){requestAnimationFrame(animate);adaptResolution((now-last)/1000);const dt=Math.min(.045,(now-last)/1000);last=now;if(ads.paused||document.hidden){keys={};return}const f=keys.w||keys.arrowup?1:0,b=keys.s||keys.arrowdown?1:0,turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);if(!activePanel){traffic(dt);if(!onFoot){const before=speed;let target=turn*.58/(1+speed*speed*.006);steer=T.MathUtils.damp(steer,target,8,dt);const drive=f?(speed<0?11:[7,5,4,9,6][car().m]*(.5+car().hp/200)):b?(speed>0?-12:-5.8):0
+let inspect=-1
+const tour=document.createElement('button');tour.textContent='Showroom';tour.id='tour'
+$('#garage').after(tour)
+function nextExhibit(){
+ inspect=(inspect+2)%(showIds.length+1)-1
+ for(const id of showIds.slice(2))exhibits.get(id).visible=id===(inspect<2?7:showIds[inspect])
+ tour.textContent=inspect<0?'Showroom':inspect===showIds.length-1?'Back to driving':'Next car ›'
+ if(inspect>=0){stopMotion();keys={};toast(MODELS[showIds[inspect]][0])}
+}
+tour.onclick=nextExhibit
+const caption=document.createElement('div');caption.className='glass';caption.style.cssText='position:fixed;top:4%;left:50%;transform:translateX(-50%);display:none;font-weight:800;pointer-events:none';document.body.append(caption)
+
+window.addEventListener('keydown',e=>{if(inspect>=0&&!e.repeat){exitTour()}},true)
+function exitTour(){inspect=-1;for(const id of showIds.slice(2))exhibits.get(id).visible=id===7;tour.textContent='Showroom'}
+for(const id of ['garage','walk','camera','interact'])document.getElementById(id).addEventListener('click',exitTour,true)
+const camTarget=new T.Vector3(),camPos=new T.Vector3();function animate(now){requestAnimationFrame(animate);adaptResolution((now-last)/1000);const dt=Math.min(.045,(now-last)/1000);last=now;if(ads.paused||document.hidden){keys={};return}const f=keys.w||keys.arrowup?1:0,b=keys.s||keys.arrowdown?1:0,turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);if(!activePanel&&inspect<0){traffic(dt);if(!onFoot){const before=speed;let target=turn*.58/(1+speed*speed*.006);steer=T.MathUtils.damp(steer,target,8,dt);const drive=f?(speed<0?11:[7,5,4,9,6,4.2,3.4,11,10,7,10,4.8,8,6][car().m]*(.5+car().hp/200)):b?(speed>0?-12:-5.8):0
  tyres.u=speed;tyres.angle=carAngle;
- tyreStep(tyres,{drive,brake:!!keys[' '],steer,grip:(.65+.35*car().hp/100)*[1,.9,.84,1.12,.94][car().m],length:playerCar.userData.l*.6},dt);
+ tyreStep(tyres,{drive,brake:!!keys[' '],steer,grip:(.65+.35*car().hp/100)*[1,.9,.84,1.12,.94,.76,.7,1.18,1.13,.95,1.16,.8,1.02,.93][car().m],length:playerCar.userData.l*.6},dt);
  speed=tyres.u;carAngle=tyres.angle;suspension(dt,tyres.ax)
  const x=playerCar.position.x-(Math.sin(carAngle)*speed+Math.cos(carAngle)*tyres.v)*dt,z=playerCar.position.z-(Math.cos(carAngle)*speed-Math.sin(carAngle)*tyres.v)*dt;
- if(blocked(x,z,1.05)){if(Math.abs(speed)>4&&now>collisionTimer){car().hp=Math.max(25,car().hp-1);collisionTimer=now+700;toast('Impact — vehicle condition reduced.')}tyres.v=tyres.r=0;speed*=-.17}else{playerCar.position.x=x;playerCar.position.z=z;distanceDriven+=Math.abs(speed)*dt}playerCar.rotation.y=carAngle;for(const w of playerCar.userData.wheels)w.rotation.x-=speed*dt/.35;for(const w of playerCar.userData.steers)w.rotation.y=steer;g.x=playerCar.position.x;g.z=playerCar.position.z;g.a=carAngle;}else{walkAngle+=turn*2.0*dt;const v=(f-b)*3.2;let x=walkPos.x-Math.sin(walkAngle)*v*dt,z=walkPos.z-Math.cos(walkAngle)*v*dt;if(!blocked(x,z,.24)){walkPos.x=x;walkPos.z=z}player.root.position.copy(walkPos);player.root.rotation.y=walkAngle;player.moving=Math.abs(v)>.1}}
-for(const p of people){let moving=p===player?p.moving:!activePanel;if(p!==player&&!activePanel){const q=now*.00035+p.phase;p.root.position.x=p.x+Math.sin(q)*1.4;p.root.position.z=p.z+Math.cos(q)*1.1;p.root.rotation.y=Math.atan2(-Math.cos(q)*1.4,Math.sin(q)*1.1)}if(p.mixer){p.action.paused=!moving;p.mixer.update(dt)}else{const a=moving?Math.sin(now*.008+p.phase)*.45:0;p.limbs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*a)}}
-const p=pos(),a=onFoot?walkAngle:carAngle;const dist=onFoot?4.2:camMode===2?11:camMode===1?-.10:6.9,height=onFoot?2.7:camMode===2?8:camMode===1?1.27:3.15;camPos.set(p.x+Math.sin(a)*dist,height,p.z+Math.cos(a)*dist);camTarget.set(p.x-Math.sin(a)*(camMode===1?15:2.4),onFoot?1.3:camMode===1?1.15:1.0,p.z-Math.cos(a)*(camMode===1?15:2.4));camera.position.lerp(camPos,1-Math.exp(-dt*7));camera.lookAt(camTarget);renderer.render(scene,camera);if(now-lastSave>1000){lastSave=now;save()}if(now-lastHUD>150){lastHUD=now;updateHUD()}}
+ if(blocked(x,z,1.05)){if(Math.abs(speed)>4&&now>collisionTimer){car().hp=Math.max(25,car().hp-1);collisionTimer=now+700;toast('Impact — vehicle condition reduced.')}tyres.v=tyres.r=0;speed*=-.17}else{playerCar.position.x=x;playerCar.position.z=z;distanceDriven+=Math.abs(speed)*dt}playerCar.rotation.y=carAngle;for(const w of playerCar.userData.wheels)w.rotation.x-=(playerCar.userData.spinSign||1)*speed*dt/.35;for(const w of playerCar.userData.steers)w.rotation.y=steer;g.x=playerCar.position.x;g.z=playerCar.position.z;g.a=carAngle;}else{walkAngle+=turn*2.0*dt;const v=(f-b)*3.2;let x=walkPos.x-Math.sin(walkAngle)*v*dt,z=walkPos.z-Math.cos(walkAngle)*v*dt;if(!blocked(x,z,.24)){walkPos.x=x;walkPos.z=z}player.root.position.copy(walkPos);player.root.rotation.y=walkAngle;player.moving=Math.abs(v)>.1}}
+for(const p of people){let moving=p===player?p.moving:!activePanel;if(p!==player&&!activePanel){const q=now*.00035+p.phase;p.root.position.x=p.x+Math.sin(q)*.85;p.root.position.z=p.z+Math.cos(q)*1.1;p.root.rotation.y=Math.atan2(-Math.cos(q)*.85,Math.sin(q)*1.1)}if(p.mixer){p.action.paused=!moving;p.mixer.update(dt)}else{const a=moving?Math.sin(now*.008+p.phase)*.45:0;p.limbs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*a)}}
+const p=pos(),a=onFoot?walkAngle:carAngle;const dist=onFoot?4.2:camMode===2?11:camMode===1?-.10:6.9,height=onFoot?2.7:camMode===2?8:camMode===1?1.27:3.15;camPos.set(p.x+Math.sin(a)*dist,height,p.z+Math.cos(a)*dist);camTarget.set(p.x-Math.sin(a)*(camMode===1?15:2.4),onFoot?1.3:camMode===1?1.15:1.0,p.z-Math.cos(a)*(camMode===1?15:2.4));caption.style.display=inspect<0?'none':'block'
+ if(inspect>=0){
+  const id=showIds[inspect]
+  const label=MODELS[id][0]+(collection.has(id)?'':' · Loading')
+  if(caption.textContent!==label)caption.textContent=label
+  const c=exhibits.get(showIds[inspect]),t=.64+.26*Math.sin(now*.0004)
+  c.getWorldPosition(camTarget);camTarget.y=.94
+  const d=clamp(6/camera.aspect,5.7,10)
+  camPos.copy(camTarget).add(new T.Vector3(d*Math.sin(t),1.18,d*Math.cos(t)))
+  camera.position.copy(camPos)
+ }
+ for(const [id,c] of exhibits){
+ const far=inspect<0&&Math.hypot(p.x-c.position.x,p.z+11-c.position.z)>17
+ if(c.userData.fitted){const last=c.children.length-1;c.children.forEach((n,i)=>n.visible=(i===last)!==far)}
+}
+camera.position.lerp(camPos,1-Math.exp(-dt*7));camera.lookAt(camTarget);renderer.render(scene,camera);if(now-lastSave>1000){lastSave=now;save()}if(now-lastHUD>150){lastHUD=now;updateHUD()}}
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});camera.position.set(g.x,3.15,g.z+6.9);camera.lookAt(g.x,1,g.z-2);playerCar.rotation.y=carAngle;$('#loading').style.display='none';updateHUD();requestAnimationFrame(animate);
 // Read-only diagnostics provide reproducible smoke tests without altering game state.
-window.motorDistrict={status:()=>({cash:g.cash,owned:g.cars.length,sales:g.sales,condition:car().hp,speed,position:{x:g.x,z:g.z},onFoot,location:near().n,slip:tyres.slip,ads:ads.available,traffic:fleet.map(t=>t.u),assets:assets.loaded,assetErrors:[...assets.errors],triangles:renderer.info.render.triangles,three:T.REVISION})};
+window.motorDistrict={status:()=>({cash:g.cash,owned:g.cars.length,sales:g.sales,condition:car().hp,speed,position:{x:g.x,z:g.z},onFoot,location:near().n,slip:tyres.slip,ads:ads.available,heads,collection:[...collection.keys()],fitted:!!playerCar.userData.fitted,traffic:fleet.map(t=>t.u),assets:assets.loaded,assetErrors:[...assets.errors],triangles:renderer.info.render.triangles,three:T.REVISION})};
