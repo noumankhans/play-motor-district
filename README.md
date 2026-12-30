@@ -14,3 +14,6 @@ The driving uses a kinematic bicycle model with inertial acceleration, drag, ste
 Run `node test.mjs` for tyre regression tests. dynamics.js uses a single-track model with axle slip angles, combined friction limits, speed-dependent drag and longitudinal weight transfer. The new vehicle bodies are generated in code. The bundled character uses Cesium Man with per-vertex clothing, skin and hair colors.
 
 portal.js loads CrazyGames SDK v3. In local or CrazyGames SDK environments, the workshop offers an optional video for up to ten condition points. A sale can request a midgame break after three minutes. Disabled environments retain normal gameplay. Validate actual ad inventory in the CrazyGames developer preview. No ads are sold by this repository.
+
+### Cedar Pass
+Use Route to see stops. W accelerates with lane assistance. A/D override it. Space brakes. R puts you back on the pass. Switch between your car and the Alpine bike while stopped. Press E near Pine Café for optional dialogue. At the trailhead press E to start hiking, W to climb, S to return and F to re-enter. Seven checkpoints pay once, as does Eagle Point. Older saves keep cash and vehicles and start at the new dealership. The Showroom button cycles the collection in a photographic warehouse environment.

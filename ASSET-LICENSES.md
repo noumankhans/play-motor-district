@@ -23,3 +23,7 @@ The following vehicles from Poly Pizza are licensed under [CC BY 3.0](https://cr
 * [Toyota Hilux 97](https://poly.pizza/m/8-0nFArehjd) by Muhammad Reyhan.
 * [Chevrolet Camaro](https://poly.pizza/m/kVcKsd2dEk) by PuKkBuMXDD.
 * [Toyota AE86](https://poly.pizza/m/ZEFWmOPSgh) by IvOfficial.
+
+## Cedar Pass
+* [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), by lone_monk via Poly Haven, CC0. HDR environment and ground-projected panorama.
+* [Woman Casual](https://poly.pizza/m/jpKRgGDxhk), by Quaternius, CC0, via [PrevizXR](https://github.com/SirJoeYama/PrevizXR/blob/main/ASSETS.md). Rescaled with idle animation at Pine Café.
