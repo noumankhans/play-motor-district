@@ -84,6 +84,19 @@ function buildCity(){
  slab(tx,ty,3,7,7,56,'#955f43');slab(tx,ty,40,44,44,37,'#238267',32,32);slab(tx,ty,77,32,32,23,'#63af58',13,13)
  slab(x+a*104,y+b*111,2,3,3,78,'#36424c');slab(x+a*96,y+b*111,79,19,6,4,'#ffe7a8')
  }}
+ // Distinct commercial landmarks and roadside detail
+ for(let [x,y,name] of places){
+ let u=x+125,w=y+125;
+ slab(u,w,3,70,70,4,'#b4b8b5');
+ slab(u,w,7,62,52,28,'#334c59');
+ slab(u,w,35,74,64,5,name==='Repairs'?'#d38b35':'#e5e8e5');
+ slab(u-32,w,10,2,44,21,'#72b9c9');
+ for(let j of [-18,0,18])slab(u-34,w+j,9,3,2,23,'#d7e3e6');
+ slab(u,w-27,12,50,2,17,'#263945');
+ slab(x+100,y+100,2,4,4,44,'#3c4851');
+ slab(x+100,y+100,46,24,8,12,name==='Market'?'#e4b64c':'#5ca4a5');
+ for(let j of [-1,1]){slab(x+j*105,y+65,2,5,5,13,'#c5c9c7');slab(x+j*105,y+65,15,6,6,4,'#e4b64c');}
+ }
  for(let i=0;i<32;i++){let a=i*pi/16;slab(1920*cos(a),1920*sin(a),-8,540,540,160+130*(1+sin(i*17)),'#8aa9b2',85,85)}
  return mesh()
 }
@@ -105,6 +118,15 @@ function buildAuto(m){
  face(p(i,13,7.7),p(i+1,13,7.7),p(i+1,18,7.7),p(i,18,7.7),'#171f29')
  for(let [rad,y,c] of [[7.7,18,'#131925'],[4.8,18.2,'#ccd3ce'],[2.5,18.4,'#43515c']])face(p(i,y,rad),p(i+1,y,rad),p(i,y,0),p(i,y,0),c)
  }}}
+ // Grille, bumpers, side trim, door handles and window pillars
+ slab(L/2+1,0,9,3,29,4,'#303943');
+ slab(-L/2-1,0,8,3,30,4,'#303943');
+ for(let j=-10;j<=10;j+=4)slab(L/2+1,j,13,1,1,5,'#a5adb1');
+ for(let t of [-1,1]){
+ slab(0,t*17.6,9,truck?35:39,1,2,'#343d45');
+ slab(x-6,t*15.5,22,7,1,1,'#c2c9cc');
+ slab(x,t*14.7,23,2,1,h-3,'#172b35');
+ }
  slab(-L/2-1,0,11,1,9,4,'#ffd861');slab(L/2,0,10,1,12,5,'#26333d')
  if(!truck){slab(-26,0,20,4,33,3,'#282e37');flat(23,0,20.4,10,5,'#f4dfbb')}
  return mesh()
