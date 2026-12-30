@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#192326;color:#fff7e4;font:600 15px system-ui;overflow:hidden;touch-action:none}canvas{display:block;width:100vw;height:100dvh}header,footer,#tip,#map,#dash{position:fixed}header,footer{left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}header{top:12px}footer{bottom:14px}strong,#wallet,#dash,#tip,button{background:#142126ed;border-radius:8px;padding:12px;color:white}strong{font:italic 1000 clamp(13px,3vw,23px) system-ui;letter-spacing:-.5px}i,#wallet,b{color:#ffd05b}button{border:0;font:800 14px system-ui;cursor:pointer;touch-action:none;box-shadow:0 3px #0005;min-height:44px}button:hover,button.down{background:#32716a}button:active{transform:translateY(2px)}button:disabled{opacity:.5}button.hot{background:#ffbf39;color:#162127}#tip{top:75px;left:12px;max-width:calc(100% - 158px);font-size:13px}#dash{bottom:88px;left:12px;font-size:13px}#map{right:12px;top:75px;width:118px;height:118px;border:3px solid #fff9;border-radius:10px}footer button{width:clamp(49px,11vw,76px);height:60px;font-size:23px}footer div{display:flex;gap:5px}#act{width:auto;font-size:14px}dialog{color:#fdf7e8;background:#182629;border:1px solid #516663;border-radius:16px;padding:18px;width:min(540px,96vw);max-height:94dvh;touch-action:pan-y}dialog::backdrop{background:#0c2025a8}h2{margin:0;font-style:italic;text-transform:uppercase}article{border-top:1px solid #ffffff25;padding:13px 0}small{color:#bed3cd;display:block;margin:5px 0 9px}dialog button{margin:3px;background:#304549}#x{float:right}#note{color:#ffd05b}#show{width:100%;height:150px;background:#b0d8cb;border-radius:8px} @media(max-height:480px){#tip{top:64px}#map{width:85px;height:85px;top:65px}#dash{bottom:72px}footer button{height:45px}}
 #city{background:#80c8eb}#wheel{position:fixed;bottom:-110px;left:50%;transform:translateX(-50%);width:260px;height:260px;border:22px solid #202427;border-radius:50%;box-shadow:0 0 0 4px #46505a,inset 0 0 0 3px #101619;pointer-events:none}#wheel:after{content:'MD';display:block;text-align:center;background:#18222c;color:#edf1ee;margin-top:69px;padding:16px;letter-spacing:6px;border-radius:16px}#wheel:before{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:110vw;height:155px;background:#28343d;z-index:-1}#nav3{position:fixed;top:24%;left:50%;transform:translateX(-50%);color:white;background:#17242cce;padding:7px 13px;border-bottom:3px solid #ffbd3e;border-radius:6px;font-size:13px;white-space:nowrap}header,footer,#tip,#dash,#map{z-index:3}#city{touch-action:none}@media(max-width:540px){header{left:5px;right:5px;gap:3px}header>*{font-size:12px;padding:8px 6px}#nav3{top:30%}#map{width:90px;height:90px}#tip{max-width:calc(100% - 120px)}}@media(max-height:500px){#nav3{top:18%}#wheel{bottom:-170px}} </style>
 <canvas id="city"></canvas><div id="wheel" hidden></div><div id="nav3"></div><header><strong>MOTOR <i>DISTRICT</i></strong><button id="cam">Driver</button><span id="wallet"></span><button id="phone">Garage</button></header><canvas id="map" width="236" height="236"></canvas><div id="tip"></div><div id="dash"></div>
-<footer><div><button data-k="a" aria-label="Left">◀</button><button data-k="d" aria-label="Right">▶</button></div><button id="act" class="hot">Market</button><div><button data-k="s" aria-label="Reverse">▼</button><button data-k="w" class="hot" aria-label="Accelerate">▲</button></div></footer>
+<footer><div><button data-k="a" aria-label="Left">◀</button><button data-k="d" aria-label="Right">▶</button></div><div><button data-k=" " aria-label="Brake" style="font-size:12px">BRAKE</button><button id="act" class="hot">Market</button></div><div><button data-k="s" aria-label="Reverse">▼</button><button data-k="w" class="hot" aria-label="Accelerate">▲</button></div></footer>
 <dialog><button id="x">✕</button><h2 id="title"></h2><p id="note"></p><div id="body"></div></dialog>
 <script>
 const $=s=>document.querySelector(s),D=$('dialog'),C=$('#city'),M=$('#map').getContext('2d'),pi=Math.PI,cos=Math.cos,sin=Math.sin,abs=Math.abs,round=Math.round,rand=n=>Math.floor(Math.random()*n),money=n=>'$'+n.toLocaleString('en-US')
@@ -100,8 +100,8 @@ function buildCity(){
  for(let i=0;i<32;i++){let a=i*pi/16;slab(1920*cos(a),1920*sin(a),-8,540,540,160+130*(1+sin(i*17)),'#8aa9b2',85,85)}
  return mesh()
 }
-function buildPedestrian(){
- slab(0,-3,0,5,5,13,'#344454');slab(0,3,0,5,5,13,'#344454');
+function buildPedestrian(stride=0){
+ slab(stride,-3,0,5,5,13,'#344454');slab(-stride,3,0,5,5,13,'#344454');
  slab(0,0,13,9,12,14,'#a66d45',8,10);
  slab(0,0,27,7,7,8,'#c99a78',6,6);
  slab(0,0,34,7,7,2,'#34302d');
@@ -154,7 +154,7 @@ if(gl){
  for(let k of ['p','c']){loc[k]=gl.getAttribLocation(program,k);gl.enableVertexAttribArray(loc[k])}
  gl.enable(gl.DEPTH_TEST)
 }
-world=buildCity();autos=models.map((_,i)=>buildAuto(i));const pedestrian=buildPedestrian()
+world=buildCity();autos=models.map((_,i)=>buildAuto(i));const pedestrians=[-3,0,3,0].map(buildPedestrian)
 function render(obj,x=0,y=0,a=0){
  if(!gl)return software(obj,x,y,a)
  gl.uniform3f(loc.model,x,y,a);gl.bindBuffer(gl.ARRAY_BUFFER,obj.data)
@@ -190,7 +190,7 @@ function driveView(){
  }
  for(let i=0;i<18;i++){
  let lane=(i%3-1)*600+(i%2?105:-105),p=(t*(12+i%4)+i*137)%1500-750;
- if(abs(p-round(p/600)*600)>110)render(pedestrian,i%2?p:lane,i%2?lane:p,i%2?0:pi/2);
+ if(abs(p-round(p/600)*600)>110)render(pedestrians[Math.floor(t*8+i)%4],i%2?p:lane,i%2?lane:p,i%2?0:pi/2);
  }
  if(!cockpit)render(autos[car().m],g.x,g.y,g.a)
  if(!gl)for(let [,p,c] of soft.sort((a,b)=>b[0]-a[0])){ctx.fillStyle=c;ctx.beginPath();for(let [x,y] of p)ctx.lineTo(x,y);ctx.fill()}
@@ -281,7 +281,7 @@ D.onclose=()=>{preview=null;keys={};save()}
 const control=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
 onkeydown=e=>{if(D.open)return;if(control(e)==='c'&&!e.repeat)switchCam();else if(control(e)==='e'&&!e.repeat)action();else keys[control(e)]=true}
 onkeyup=e=>keys[control(e)]=false
-onblur=()=>{keys={};save()}
+onblur=()=>{keys={};save()};document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};save()}})
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;b.classList.add('down')}
  b.onlostpointercapture=()=>{keys[b.dataset.k]=false;b.classList.remove('down')}
@@ -308,7 +308,7 @@ function frame(t){
  $('#dash').textContent=model(car())[0]+' · '+round(abs(v)*.38)+' km/h · '+car().hp+'%'
  $('#tip').textContent=t<until?notice:job?'Drive to '+places[job.to][2]+' • '+money(job.pay)+' • '+round(Math.hypot(g.x-places[job.to][0],g.y-places[job.to][1])*.25)+' m':i===0?'WASD drive · Space brake · C camera · E trade':i<0?'Garage → quick travel • E to interact':places[i][2]+' • Tap the gold button'
  }else if(preview){
- let [el,c]=preview;ctx=el.getContext('2d');ctx.clearRect(0,0,640,200);let prev=S;S=2.65;X=320;Y=132;vehicle(0,0,t*.00045,c);S=prev;ctx=gl?null:C.getContext('2d')
+ let [el,c]=preview;ctx=el.getContext('2d');ctx.clearRect(0,0,640,200);let prev=[S,X,Y];S=2.65;X=320;Y=132;vehicle(0,0,t*.00045,c);[S,X,Y]=prev;ctx=gl?null:C.getContext('2d')
  }
  updateEngineAudio();requestAnimationFrame(frame)
 }
